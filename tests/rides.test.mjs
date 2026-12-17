@@ -248,3 +248,76 @@ test('crash reports keep the stack and drop anything a rider typed', () => {
   assert.deepEqual(Object.keys(event.contexts), ['os'])
   assert.equal(scrub({ message: 'console noise' }, 'ios'), null, 'plain messages are never sent')
 })
+
+test('prices still load when Meter adds fields this build does not know', async () => {
+  const { api } = fixture((params, data) => {
+    if (params.name !== 'estimate_ride') return
+    for (const o of data.options) Object.assign(o, { savings: null, added_later: { any: 1 } })
+  })
+  const estimate = await api.prices(route)
+  assert.equal(estimate.options.length, 4)
+  assert.equal(estimate.options[0].savings, null)
+  assert.ok(!('added_later' in estimate.options[0]))
+})
+
+test('wallet savings are sent only to a server that lists the wallet tools', async () => {
+  const calls = []
+  const mock = previewTransport()
+  const api = rider('preview', async () => 'test', async (url, init) => {
+    const body = JSON.parse(init.body)
+    calls.push(body)
+    if (body.method === 'tools/list')
+      return Response.json({ jsonrpc: '2.0', id: body.id, result: { tools: [{ name: 'estimate_ride' }] } })
+    return mock(url, init)
+  })
+  assert.equal(await api.wallet(), null)
+  assert.equal(await api.referral(), null)
+  const estimate = await api.prices(route, {})
+  assert.equal(estimate.options[0].savings, undefined)
+  await api.prepare({ ...selection, savings: {} }, false)
+  const sent = calls.filter((c) => c.method === 'tools/call').map((c) => c.params.arguments)
+  assert.ok(sent.every((a) => !('savings' in a)), 'an older server refuses unknown arguments')
+  assert.equal(calls.filter((c) => c.method === 'tools/list').length, 1, 'the tool list is fetched once')
+})
+
+test('savings price each ride, book with the same picks and spend the wallet once', async () => {
+  const { api, requests } = fixture()
+  const before = await api.wallet()
+  assert.equal(before.balance.total_minor, 1546)
+  const airport = { ...route, dropoff: 'Newark Liberty International Airport' }
+  const priced = await api.prices(airport, {})
+  const standard = priced.options[0]
+  assert.deepEqual(
+    standard.savings.lines.map((l) => l.kind),
+    ['voucher'],
+    'a matching voucher pays first and here covers the whole fare',
+  )
+  assert.equal(standard.savings.amount_charged_minor, 0)
+  const picks = { voucher_id: null }
+  const personal = (await api.prices(airport, picks)).options[0].savings
+  assert.deepEqual(personal.lines.map((l) => l.kind), ['offer', 'credit'])
+  assert.equal(personal.total_savings_minor, personal.lines.reduce((sum, l) => sum + l.amount_minor, 0))
+  const review = await api.prepare({ ...selection, ...airport, savings: picks }, false)
+  assert.deepEqual(requests.at(-1).arguments.savings, picks)
+  assert.equal(review.preview.ride_request.savings.amount_charged_minor, personal.amount_charged_minor)
+  await api.confirm(review)
+  const after = await api.wallet()
+  assert.equal(after.balance.total_minor, before.balance.total_minor - personal.lines.at(-1).amount_minor)
+  const quote = await api.prepare({ ...selection, savings: {} }, true)
+  assert.ok(!('savings' in quote.args), 'a quote never carries savings')
+})
+
+test('codes are previewed before they are added, and refusals read as rider messages', async () => {
+  const { api, requests } = fixture()
+  const review = await api.redeem(' weekend5 ')
+  assert.equal(requests.at(-1).arguments.dry_run, true)
+  assert.equal(requests.at(-1).arguments.code, 'weekend5')
+  assert.ok(!(await api.wallet()).offers.some((o) => o.code === 'WEEKEND5'), 'a preview adds nothing')
+  await api.confirm(review)
+  assert.ok((await api.wallet()).offers.some((o) => o.code === 'WEEKEND5'))
+  await assert.rejects(api.redeem('OLDCODE'), (error) => error instanceof Refusal && /ended/.test(error.message))
+  await api.useCredit(false)
+  assert.equal((await api.wallet()).use_credit_on_rides, false)
+  const off = (await api.prices(route, {})).options[0].savings
+  assert.ok(!off.lines.some((l) => l.kind === 'credit'), 'the preference turns credit off')
+})
