@@ -1,0 +1,138 @@
+{
+  "success": true,
+  "kit": {
+    "version": 1,
+    "fleet_id": "a9f1eb81-1d13-48c6-a2a1-8482540c8e56",
+    "fleet": {
+      "name": "Qtown Cabs",
+      "short": "Qtown Cabs",
+      "color": "#1E3A8A",
+      "logo": null,
+      "city": "Quantico",
+      "livery": true,
+      "rides": [
+        {
+          "name": "Sedan",
+          "service_class": "standard",
+          "capacity": 4
+        },
+        {
+          "name": "SUV",
+          "service_class": "xl",
+          "capacity": 6
+        }
+      ],
+      "vehicles": [
+        {
+          "year": "2022",
+          "make": "Toyota",
+          "model": "Camry",
+          "color": "White",
+          "image": null
+        }
+      ],
+      "drivers": [
+        {
+          "name": "Marcus",
+          "vehicle": 0,
+          "photo": null
+        }
+      ],
+      "story": {
+        "past": ["Quantico Station", "Stafford", "Triangle"]
+      }
+    },
+    "brand": {
+      "primary_color": "#1E3A8A",
+      "secondary_color": null,
+      "icon_url": null
+    },
+    "links": {
+      "website": "https://qtowncabs.example",
+      "privacy_policy": "https://www.meterapp.co/privacy"
+    },
+    "ios": {
+      "primary_category": "TRAVEL",
+      "secondary_category": "NAVIGATION",
+      "localizations": {
+        "en-US": {
+          "name": "Qtown Cabs",
+          "subtitle": "en rides in Quantico",
+          "promotional_text": "en promo",
+          "description": "en description",
+          "keywords": "taxi,cab,airport",
+          "whats_new": "en whats new"
+        },
+        "es-ES": {
+          "name": "Qtown Cabs",
+          "subtitle": "es-ES rides in Quantico",
+          "promotional_text": "es-ES promo",
+          "description": "es-ES description",
+          "keywords": "taxi,cab,airport",
+          "whats_new": "es-ES whats new"
+        },
+        "es-MX": {
+          "name": "Qtown Cabs",
+          "subtitle": "es-MX rides in Quantico",
+          "promotional_text": "es-MX promo",
+          "description": "es-MX description",
+          "keywords": "taxi,cab,airport",
+          "whats_new": "es-MX whats new"
+        },
+        "de-DE": {
+          "name": "Qtown Cabs",
+          "subtitle": "de rides in Quantico",
+          "promotional_text": "de promo",
+          "description": "de description",
+          "keywords": "taxi,cab,airport",
+          "whats_new": "de whats new"
+        },
+        "fr-FR": {
+          "name": "Qtown Cabs",
+          "subtitle": "fr rides in Quantico",
+          "promotional_text": "fr promo",
+          "description": "fr description",
+          "keywords": "taxi,cab,airport",
+          "whats_new": "fr whats new"
+        },
+        "ja": {
+          "name": "Qtown Cabs",
+          "subtitle": "ja rides in Quantico",
+          "promotional_text": "ja promo",
+          "description": "ja description",
+          "keywords": "taxi,cab,airport",
+          "whats_new": "ja whats new"
+        },
+        "ar-SA": {
+          "name": "Qtown Cabs",
+          "subtitle": "ar rides in Quantico",
+          "promotional_text": "ar promo",
+          "description": "ar description",
+          "keywords": "taxi,cab,airport",
+          "whats_new": "ar whats new"
+        }
+      }
+    },
+    "android": {
+      "category": "MAPS_AND_NAVIGATION",
+      "listings": {
+        "en-US": {
+          "title": "Qtown Cabs",
+          "short_description": "en short",
+          "full_description": "en full"
+        },
+        "es-419": {
+          "title": "Qtown Cabs",
+          "short_description": "es short",
+          "full_description": "es full"
+        },
+        "iw-IL": {
+          "title": "Qtown Cabs",
+          "short_description": "he short",
+          "full_description": "he full"
+        }
+      }
+    },
+    "issues": ["no_icon"]
+  }
+}

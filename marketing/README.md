@@ -75,6 +75,48 @@ Images are paths relative to the fleet file or `https` URLs; a transparent side 
 Meter's `/api/car-images` draws a fleet's cars by year, make, model and color, but answers only a signed-in
 user or a server-signed URL, so a vehicle's `image` is where such a URL goes when Meter supplies one.
 
+## Store listing from Meter
+
+Meter generates a fleet's store kit from what the fleet already shows the public: its name, brand color, icon,
+city, ride options, published drivers' first names and their cars, plus App Store and Google Play listing text in
+every store language, within each store's limits. One command turns it into a listing:
+
+```bash
+npm run store -- rider_pk_…
+```
+
+1. Fetches `GET https://www.meterapp.co/api/rider/fleets/{rider_pk_key}/store-kit` (`--api` for another host), or
+   reads a kit downloaded from the fleet's Rider app page with `--kit store-kit.json`.
+2. Writes `kit.fleet` as `fleet.json` and renders the iPhone 6.9" screenshots (`--devices iphone-6.9,ipad-13` when
+   the app supports iPad) in every screenshot language the listing needs. The kit only names the fleet's service
+   areas, so the phone's pickup, destination, home and work come from those areas and the city; a fleet with no
+   published driver gets a stand-in first name. The command says what it filled. For real addresses pass
+   `--overrides overrides.json`, merged over the kit's fleet: `{"story": {"pickup": "212 Dean St", "dropoff":
+"JFK Terminal 4"}}`. A fleet without a city or ride options stops with the kit issue to fix in Meter.
+3. Writes the metadata as files under `metadata/`: App Store in fastlane deliver's layout
+   (`ios/<locale>/name.txt`, `subtitle.txt`, `promotional_text.txt`, `description.txt`, `keywords.txt`,
+   `release_notes.txt`, `privacy_url.txt`, `support_url.txt`, `marketing_url.txt`) and Google Play in fastlane
+   supply's (`android/<locale>/title.txt`, `short_description.txt`, `full_description.txt`). Uploading the Play
+   listing is not automated yet.
+4. Reads the app's editable version in App Store Connect and prints the plan: the categories, each locale's name,
+   subtitle and privacy URL, its description, keywords, promotional text, What's New (left out on an app's first
+   version, where Apple refuses it), support and marketing URL, and its screenshot set. Only fields that differ
+   are sent; a set whose screenshots match byte for byte is left alone.
+5. With `--upload`, applies that plan: it updates or creates each localization and replaces each screenshot set
+   whole, in slide order, waiting until Apple has processed every image.
+
+**Screenshots per locale.** The kit's App Store locales show the screenshots of their own language (`es-MX`,
+`de-DE`, `ar-SA`, `ja`), of the same language where the kit has one (`es-ES` shows the `es-MX` slides), and
+English elsewhere. A locale that shows the same slides as the app's primary locale gets no set of its own, so the
+App Store falls back to the primary one; a set left there from before is removed. `--locales en-US,es-MX` limits
+the run.
+
+**App Store Connect.** The app is `--app-id`, else the `asc_app_id` the white-label lane recorded in
+`~/.skillhook/fleet-rider/<fleet_id>/ios/release.json`. The API key is the lane's: `ASC_KEY_ID`, `ASC_ISSUER_ID`
+and `ASC_PRIVATE_KEY_PATH` (or `ASC_PRIVATE_KEY_B64`), with App Manager access. Without a key or an app ID, or with
+`--offline`, the dry run plans every field as set without reading Apple. Output goes to
+`marketing/out/store/<fleet_id>/` (`--out` to change it); `--skip-render` reuses the PNGs there.
+
 ## Copy and languages
 
 `translations/en.json` is the source. The other files are English, Spanish, German, Arabic and Japanese for
