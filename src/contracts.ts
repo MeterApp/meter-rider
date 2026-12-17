@@ -73,6 +73,18 @@ export const cancel = z.object({
     .object({ booking_id: text, outcome: z.literal('cancellation_committed') })
     .nullable(),
 })
+export const places = z.object({
+  places: z.array(
+    z.object({
+      name: text,
+      address: text,
+      place_id: text.nullable(),
+      latitude: z.number(),
+      longitude: z.number(),
+    }),
+  ),
+})
+export type Place = z.infer<typeof places>['places'][number]
 export type Booking = z.infer<typeof history>['items'][number]
 export type Estimate = z.infer<typeof estimate>
 export type Status = z.infer<typeof status>

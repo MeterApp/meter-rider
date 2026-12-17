@@ -4,7 +4,7 @@ export const sample: Fleet = {
   id: 'preview',
   slug: 'preview',
   name: 'Harbor Cars',
-  color: '#000000',
+  color: null,
   logo: null,
   phone: null,
   rides: ['Standard', 'XL', 'Executive', 'Accessible'].map((name, i) => ({
@@ -18,7 +18,16 @@ export const sample: Fleet = {
 // Keep sample data local. This transport cannot reach a dispatcher.
 export function previewTransport(): typeof fetch {
   const bookings: Booking[] = []
-  const place = (address: string) => ({ address, name: null })
+  const place = (value: string | { address?: string; name?: string } = '') =>
+    typeof value === 'string'
+      ? { address: value, name: null }
+      : { address: value.address ?? value.name ?? '', name: value.name ?? null }
+  const suggestions = [
+    ['Newark Liberty International Airport', '3 Brewster Rd, Newark, NJ 07114'],
+    ['JFK Airport Terminal 4', 'Queens, NY 11430'],
+    ['25 Kent Ave', 'Brooklyn, NY 11249'],
+    ['390 Wythe Ave', 'Brooklyn, NY 11249'],
+  ]
   const options = sample.rides.map((ride, i) => ({
     ride_option_id: ride.id,
     name: ride.name,
@@ -55,7 +64,20 @@ export function previewTransport(): typeof fetch {
       proposal: { id: 'preview', expires_at: new Date(Date.now() + 600000).toISOString() },
     }
     let data
-    if (name === 'list_bookings') data = { items: bookings }
+    if (name === 'search_places') {
+      const words = String(a.query).toLowerCase()
+      data = {
+        places: suggestions
+          .filter(([title, line]) => (title + ' ' + line).toLowerCase().includes(words.slice(0, 3)))
+          .map(([title, line], i) => ({
+            name: title,
+            address: title + ', ' + line,
+            place_id: 'preview-' + i,
+            latitude: 40.7,
+            longitude: -74,
+          })),
+      }
+    } else if (name === 'list_bookings') data = { items: bookings }
     else if (name === 'get_ride_status' && booking) {
       data = {
         ...booking,
@@ -120,8 +142,8 @@ export function previewTransport(): typeof fetch {
       data = {
         ...envelope,
         changes: Object.entries({
-          pickup: a.pickup,
-          dropoff: a.dropoff,
+          pickup: pickup.address,
+          dropoff: dropoff.address,
           pickup_time: a.pickup_time ?? 'asap',
           ride_option: option.name,
           passengers: a.passengers,

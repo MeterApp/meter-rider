@@ -1,7 +1,7 @@
-import { FieldGroup, Host, ListItem, Text } from '@expo/ui'
 import { router } from 'expo-router'
 import { config } from '../../src/auth'
-import { call, site, useSession, useOperation } from '../../src/session'
+import { call, site, useOperation, useSession } from '../../src/session'
+import { Card, LargeTitle, Row, Screen, Section } from '../../src/ui'
 
 export default function Services() {
   const { fleet, api } = useSession()
@@ -16,60 +16,46 @@ export default function Services() {
       'Could not load quote options. Try booking on the fleet website.',
     )
   }
+  const hourly = fleet.rides.some((r) => r.service_type === 'TIME')
   return (
-    <Host style={{ flex: 1 }} seedColor={fleet.color}>
-      <FieldGroup>
-        <Text textStyle={{ fontSize: 30, fontWeight: 'bold' }}>Services</Text>
-        <FieldGroup.Section title="Go anywhere">
-          <ListItem onPress={() => router.push('/plan')}>Ride now</ListItem>
-          <ListItem onPress={() => router.push('/plan?mode=later')}>Reserve for later</ListItem>
-          <ListItem
-            onPress={quote}
-            supportingText={busy ? 'Checking availability…' : 'Review pricing and request a quote'}
-          >
-            Get a quote
-          </ListItem>
-          {fleet.rides.some((r) => r.service_type === 'TIME') && (
-            <ListItem onPress={() => site(fleet, 'booking?bookingType=hourly')}>
-              By the hour
-            </ListItem>
-          )}
-        </FieldGroup.Section>
-        {fleet.rides.length > 0 && (
-          <FieldGroup.Section title="Ride options">
+    <Screen>
+      <LargeTitle>Services</LargeTitle>
+      <Section title="Go anywhere">
+        <Card>
+          <Row icon={{ ios: 'car.fill', android: 'local_taxi' }} title="Ride now" subtitle="Pick up as soon as possible" onPress={() => router.push('/plan')} />
+          <Row icon={{ ios: 'calendar.badge.clock', android: 'event_upcoming' }} title="Reserve for later" subtitle="Choose a date and time" onPress={() => router.push('/plan?mode=later')} />
+          <Row icon={{ ios: 'doc.text', android: 'request_quote' }} title="Get a quote" subtitle={busy ? 'Checking…' : 'For trips that need a custom price'} onPress={busy ? undefined : quote} />
+          {hourly ? (
+            <Row icon={{ ios: 'hourglass', android: 'hourglass_top' }} title="By the hour" subtitle="Book on Meter" onPress={() => site(fleet, 'booking?bookingType=hourly')} />
+          ) : null}
+        </Card>
+      </Section>
+      {fleet.rides.length > 0 && (
+        <Section title="Ride options">
+          <Card>
             {fleet.rides.map((r) => (
-              <ListItem
+              <Row
                 key={r.id}
-                supportingText={r.capacity + ' seats'}
-                onPress={() =>
-                  r.service_type === 'TIME'
-                    ? site(fleet, 'booking?bookingType=hourly')
-                    : router.push('/plan')
-                }
-              >
-                {r.name}
-              </ListItem>
+                icon={{ ios: r.capacity > 4 ? 'bus.fill' : 'car.fill', android: r.capacity > 4 ? 'airport_shuttle' : 'local_taxi' }}
+                title={r.name}
+                subtitle={r.capacity + ' seats'}
+                onPress={() => (r.service_type === 'TIME' ? site(fleet, 'booking?bookingType=hourly') : router.push('/plan'))}
+              />
             ))}
-          </FieldGroup.Section>
-        )}
-        {config && (
-          <FieldGroup.Section title={fleet.name}>
-            <ListItem
-              onPress={() => site(fleet, 'shuttle')}
-              supportingText="View routes and tickets on Meter"
-            >
-              Airport shuttles
-            </ListItem>
-            <ListItem onPress={() => site(fleet, 'services')}>Service information</ListItem>
-            <ListItem onPress={() => site(fleet, 'booking')}>Book on the website</ListItem>
-            {fleet.phone && (
-              <ListItem supportingText={fleet.phone} onPress={() => call(fleet.phone!)}>
-                Call dispatch
-              </ListItem>
-            )}
-          </FieldGroup.Section>
-        )}
-      </FieldGroup>
-    </Host>
+          </Card>
+        </Section>
+      )}
+      {config && (
+        <Section title={fleet.name}>
+          <Card>
+            <Row icon={{ ios: 'airplane', android: 'flight' }} title="Airport shuttles" subtitle="Routes and tickets on Meter" onPress={() => site(fleet, 'shuttle')} />
+            <Row icon={{ ios: 'info.circle', android: 'info' }} title="About the service" onPress={() => site(fleet, 'services')} />
+            {fleet.phone ? (
+              <Row icon={{ ios: 'phone.fill', android: 'call' }} title="Call dispatch" subtitle={fleet.phone} onPress={() => call(fleet.phone!)} />
+            ) : null}
+          </Card>
+        </Section>
+      )}
+    </Screen>
   )
 }

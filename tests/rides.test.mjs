@@ -1,8 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { previewTransport } from '../src/preview.ts'
-import { rider } from '../src/rides.ts'
-import { link, lookup, registration, profile, resource, tint } from '../src/fleet.ts'
+import { Refusal, rider } from '../src/rides.ts'
+import { link, lookup, registration, profile, resource } from '../src/fleet.ts'
+import { scrub } from '../src/scrub.ts'
+import { accent, brandFill, contrast, onAccent, colors } from '../src/theme.ts'
 
 const route = { pickup: '25 Kent Ave, Brooklyn', dropoff: 'Newark airport', passengers: 2 }
 const selection = { ...route, ride_option_id: '0' }
@@ -54,7 +56,7 @@ test('public key resolves to the immutable ID, callbacks use a public client', a
   assert.equal(fleet.id, id)
   assert.ok(fetch.mock.calls[0].arguments[0].endsWith('/' + alias + '/profile'))
   assert.equal(fleet.logo, null)
-  assert.equal(fleet.color, '#000000')
+  assert.equal(fleet.color, null, 'an invalid brand color falls back to the monochrome theme')
   await assert.rejects(profile('other'))
   await assert.rejects(profile('8ac83b93-91fe-4f17-bc0c-3080f1f08490'))
   fetch.mock.mockImplementation(async () => new Response(null, { status: 404 }))
@@ -170,8 +172,79 @@ test('offer hosted quotes until the signed-in rider has the native action', asyn
   }
 })
 
-test('brand tint stays legible on light backgrounds', () => {
-  assert.equal(tint('#ffffff'), '#000000')
-  assert.equal(tint('#081a62'), '#081a62')
-  assert.equal(tint(null), '#000000')
+test('fleet accent reads on dark surfaces and picks a legible label', () => {
+  for (const brand of ['#a76900', '#081a62', '#000000', '#ff0000', '#ffffff', '#30d158']) {
+    const tint = accent(brand)
+    assert.ok(contrast(tint, colors.raised) >= 4.5, brand + ' -> ' + tint)
+    assert.ok(contrast(tint, onAccent(tint)) >= 4.5, brand + ' label')
+    const fill = brandFill(brand)
+    assert.ok(contrast(fill, colors.background) >= 3, brand + ' fill')
+    assert.ok(contrast(fill, onAccent(fill)) >= 4.5, brand + ' fill label')
+  }
+  assert.equal(brandFill('#a76900'), '#a76900', 'a brand that stands out keeps its exact fill')
+  assert.notEqual(accent('#a76900'), '#a76900', 'but is lightened for text')
+  assert.equal(accent(null), '#FFFFFF')
+  assert.equal(accent('red'), '#FFFFFF')
+})
+
+test('picked places are priced as exact points and search fails quietly', async () => {
+  const calls = []
+  const api = rider('preview', async () => 'token', async (_, init) => {
+    const request = JSON.parse(init.body)
+    calls.push(request.params)
+    if (request.params.name === 'search_places')
+      return Response.json({ jsonrpc: '2.0', id: request.id, error: { code: -32000, message: 'Too many' } })
+    return previewTransport()(_, init)
+  })
+  assert.deepEqual(await api.places('Newark airport'), [])
+  assert.deepEqual(await api.places('Newark airport again'), [], 'paused after a refusal')
+  assert.equal(calls.filter((c) => c.name === 'search_places').length, 1)
+  const place = { name: 'EWR', address: 'EWR, Newark, NJ', place_id: 'p1', latitude: 40.69, longitude: -74.17 }
+  await api.prices({ pickup: '25 Kent Ave, Brooklyn', dropoff: place, passengers: 1 })
+  const estimate = calls.find((c) => c.name === 'estimate_ride').arguments
+  assert.deepEqual(estimate.dropoff, { name: 'EWR', address: 'EWR, Newark, NJ', place_id: 'p1', latitude: 40.69, longitude: -74.17 })
+  assert.equal(estimate.pickup, '25 Kent Ave, Brooklyn')
+})
+
+test('a refusal shows Meter\'s rider message without the hint for AI agents', async () => {
+  const api = rider('preview', async () => 'token', async (_, init) => {
+    const request = JSON.parse(init.body)
+    if (request.params.name === 'estimate_ride')
+      return Response.json({
+        jsonrpc: '2.0',
+        id: request.id,
+        result: {
+          isError: true,
+          content: [{ type: 'text', text: 'No route could be found.\n\nNext: Fix the arguments and retry once.' }],
+        },
+      })
+    return previewTransport()(_, init)
+  })
+  await assert.rejects(api.prices(route), (error) => error instanceof Refusal && error.message === 'No route could be found.')
+})
+
+test('crash reports keep the stack and drop anything a rider typed', () => {
+  const event = scrub(
+    {
+      event_id: 'e1',
+      level: 'fatal',
+      release: 'co.example.rider@1.0+3',
+      message: '25 Kent Ave',
+      user: { id: 'rider-1', ip_address: '1.2.3.4' },
+      request: { url: 'https://example.test?phone=1' },
+      breadcrumbs: [{ message: 'typed 25 Kent Ave' }],
+      extra: { pickup: '25 Kent Ave' },
+      tags: { fleet_id: 'fleet-1' },
+      contexts: { os: { name: 'iOS' }, profile: { phone: '+1' } },
+      exception: { values: [{ type: 'TypeError', value: 'Cannot read 25 Kent Ave', stacktrace: { frames: [{ function: 'prices' }] } }] },
+    },
+    'ios',
+  )
+  const text = JSON.stringify(event)
+  for (const leak of ['Kent', 'rider-1', '1.2.3.4', 'phone']) assert.ok(!text.includes(leak), leak)
+  assert.equal(event.exception.values[0].type, 'TypeError')
+  assert.equal(event.exception.values[0].stacktrace.frames[0].function, 'prices')
+  assert.equal(event.tags.fleet_id, 'fleet-1')
+  assert.deepEqual(Object.keys(event.contexts), ['os'])
+  assert.equal(scrub({ message: 'console noise' }, 'ios'), null, 'plain messages are never sent')
 })

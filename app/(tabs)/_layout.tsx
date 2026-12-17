@@ -1,9 +1,9 @@
 import { NativeTabs } from 'expo-router/native-tabs'
-import { useSession } from '../../src/session'
+import { useTheme } from '../../src/ui'
 export default function Tabs() {
-  const { fleet } = useSession()
+  const { accent } = useTheme()
   return (
-    <NativeTabs tintColor={fleet.color}>
+    <NativeTabs tintColor={accent}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon sf="house.fill" md="home" />
         <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>

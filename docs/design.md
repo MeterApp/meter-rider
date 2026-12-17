@@ -1,0 +1,35 @@
+# Design rules
+
+The app follows stock iOS dark mode. Black backgrounds, grouped cards and a single tint carry the fleet's brand. Build every screen from the kit in [src/ui.tsx](../src/ui.tsx) and the tokens in [src/theme.ts](../src/theme.ts). `npm test` runs [tests/design-rules.test.mjs](../tests/design-rules.test.mjs), which fails when a screen breaks the structural rules below.
+
+## Screens
+
+- Every screen renders `<Screen>`. It owns scrolling, the safe area and the keyboard. Screens never import `ScrollView`, `FlatList`, `KeyboardAvoidingView` or `TextInput` from React Native. Use `Field` for text input. *(tested)*
+- When the keyboard opens, `Screen` shrinks to the space above it. The footer sits on top of the keyboard and the content scrolls behind it. Taps on suggestions and buttons work while the keyboard is up.
+- Use `header` when the screen sits under a native stack header. Tab roots and full-screen pages leave it off and get a `LargeTitle`.
+
+## Buttons and calls to action
+
+| Variant | Use for | Look |
+| --- | --- | --- |
+| primary | The one action that moves the rider forward | 54 pt capsule in the fleet's fill color |
+| secondary | A real alternative to the primary action | 48 pt raised gray capsule |
+| tertiary | Navigation or a low-stakes extra ("Change ride", "Refresh") | 44 pt accent-colored text |
+| destructive | Sign out, cancel a ride | Red text. Never filled |
+
+- **Each screen has at most one primary button, and it goes in `Screen`'s `footer`.** That keeps it reachable above the keyboard and in the same place on every screen. A primary button anywhere else fails the test. In development it also logs an error. *(tested)*
+- Label buttons with a verb and an object: "See prices", "Choose Standard", "Save place". When an action leaves the app, name the destination: "Book Standard on Meter", "Finish payment on Meter".
+- While an action runs, keep the button in place. Pass `busy` and a `busyLabel` ("Opening Meter…"). Never swap it for a bare spinner.
+- Disable the primary button until its input is valid. Don't hide it.
+- Confirm destructive actions with a second step: an alert, or a second button such as "Confirm cancellation" beside a tertiary "Keep ride".
+- Every touch target is at least 44 × 44 pt. Rows, chips and steppers in the kit already meet this.
+
+## Color
+
+- The fleet color has two roles. `fill` is the exact brand color on primary buttons and badges when it has 3:1 contrast against black. `accent` is used for text, icons and tab tints. It lightens toward white until it has 4.5:1 contrast against raised surfaces. Labels on the fill switch between black and white, whichever reads better.
+- A fleet without a valid color gets a white accent and fill.
+- Blue (`colors.link`) is reserved for system-like actions such as Current location. Red is reserved for destructive actions and errors.
+
+## Address search
+
+Address fields suggest places as the rider types, after 4 characters and a 600 ms pause. A picked place keeps its coordinates and shows its name. The suggestions come from Meter's `search_places` tool, so the app needs no maps key. If search is refused or rate-limited, the field keeps working as plain text for a minute before searching again.

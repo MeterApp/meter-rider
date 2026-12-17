@@ -2,7 +2,7 @@ import { createContext, useContext, useRef, useState } from 'react'
 import { Alert, Linking } from 'react-native'
 import { openBrowserAsync } from 'expo-web-browser'
 import { link, origin, type Fleet } from './fleet'
-import type { rider } from './rides'
+import { Refusal, type rider } from './rides'
 import { report, track } from './telemetry'
 import { config } from './auth'
 import type { Booking } from './contracts'
@@ -35,9 +35,9 @@ export function useOperation() {
     setBusy(true)
     try {
       if ((await task()) !== false) track(operation)
-    } catch {
+    } catch (error) {
       report(operation)
-      Alert.alert('Couldn’t finish', message)
+      Alert.alert('Couldn’t finish', error instanceof Refusal ? error.message : message)
     } finally {
       setBusy(false)
       lock.current = false

@@ -6,20 +6,38 @@ import {
   status as rideStatusSchema,
   quote as quoteRequestWriteSchema,
   cancel as bookingCancellationWriteSchema,
+  places as placeSearchSchema,
+  type Place,
 } from './contracts.ts'
 import { resource } from './fleet.ts'
 
+/** Meter declined the request; its message is written for riders. */
+export class Refusal extends Error {}
+
+/** Typed text, or a place the rider picked from search_places. */
+export type Location = string | Place
+export function locationLabel(location: Location) {
+  return typeof location === 'string' ? location : location.address
+}
+// estimate_ride and request_ride take a picked place as-is, so the price is for
+// the exact point the rider chose rather than a re-geocoded string.
+function locationArg(location: Location) {
+  if (typeof location === 'string') return location
+  const { name, address, place_id, latitude, longitude } = location
+  return { name, address, ...(place_id ? { place_id } : {}), latitude, longitude }
+}
 export type Route = {
-  pickup: string
-  dropoff: string
+  pickup: Location
+  dropoff: Location
   passengers: number
   pickup_time?: string
-  stops?: string[]
+  stops?: Location[]
   service_type?: 'POINT_TO_POINT' | 'METERED'
 }
 export type Action = 'request_ride' | 'request_quote' | 'cancel_booking'
 export type Args = Route & { ride_option_id: string; notes?: string; promo_code?: string }
 const schema = {
+  search_places: placeSearchSchema,
   estimate_ride: rideEstimateSchema,
   request_ride: rideRequestWriteSchema,
   request_quote: quoteRequestWriteSchema,
@@ -35,6 +53,16 @@ export function rider(
   transport: typeof fetch = fetch,
 ) {
   const known = new Set<string>()
+  const found = new Map<string, Place[]>()
+  let searchPausedUntil = 0
+  function routeArgs<T extends Route>(route: T) {
+    return {
+      ...route,
+      pickup: locationArg(route.pickup),
+      dropoff: locationArg(route.dropoff),
+      ...(route.stops ? { stops: route.stops.map(locationArg) } : {}),
+    }
+  }
   async function client() {
     return new MeterMcpClient({
       url: resource,
@@ -55,7 +83,14 @@ export function rider(
     args: Record<string, unknown>,
   ): Promise<Output<K>> {
     const result = await (await client()).callTool(name, args)
-    if (result.isError) throw Error('Request refused')
+    if (result.isError) {
+      const text = (result.content as { type: string; text?: string }[] | undefined)?.find(
+        (c) => c.type === 'text' && c.text,
+      )?.text
+      // Meter's message ends with a hint for AI agents ("Next: …"); riders see only the first part.
+      const message = text?.split(/\n\s*Next:/)[0]?.trim().slice(0, 300)
+      throw new Refusal(message || 'Request refused')
+    }
     return schema[name].parse(result.structuredContent) as Output<K>
   }
   const reviews = new WeakSet<Review>()
@@ -72,12 +107,28 @@ export function rider(
     return review
   }
   return {
+    /** Address suggestions through Meter's rider API; the app ships no maps key.
+     * Empty when the server refuses or rate-limits, so typing still works. */
+    async places(query: string): Promise<Place[]> {
+      const key = query.trim().toLowerCase()
+      if (key.length < 4 || Date.now() < searchPausedUntil) return []
+      const cached = found.get(key)
+      if (cached) return cached
+      try {
+        const result = await call('search_places', { query: query.trim(), limit: 5 })
+        found.set(key, result.places)
+        return result.places
+      } catch {
+        searchPausedUntil = Date.now() + 60000
+        return []
+      }
+    },
     async supportsQuotes() {
       const tools = await (await client()).listTools()
       return tools.some((tool) => tool.name === 'request_quote')
     },
     async prices(route: Route) {
-      const result = await call('estimate_ride', { ...route, fleet_id: fleetId })
+      const result = await call('estimate_ride', { ...routeArgs(route), fleet_id: fleetId })
       if (result.fleet_id !== fleetId) throw Error('Unexpected fleet')
       return result
     },
@@ -103,7 +154,8 @@ export function rider(
       return preview('cancel_booking', { booking_id: id })
     },
     prepare(input: Args, quote: boolean) {
-      const { notes, promo_code, ...route } = input
+      const { notes, promo_code, ...rest } = input
+      const route = routeArgs(rest)
       return quote
         ? preview('request_quote', {
             ...route,

@@ -44,7 +44,7 @@ export async function profile(input: string, signal?: AbortSignal) {
     name: p.name,
     slug: p.slug,
     logo: p.icon_url?.startsWith('https://') ? p.icon_url : null,
-    color: tint(color),
+    color: color && /^#[0-9a-f]{6}$/i.test(color) ? color : null,
     phone: phone && /^\+?[\d ().-]+$/.test(phone) ? phone : null,
     rides: p.ride_catalog,
   }
@@ -62,15 +62,4 @@ export function registration(name: string, slug: string, identifier: string) {
     token_endpoint_auth_method: 'none',
     application_type: 'native',
   }
-}
-
-// Native tab and navigation labels appear against a light system background.
-export function tint(color: string | null) {
-  if (!color || !/^#[0-9a-f]{6}$/i.test(color)) return '#000000'
-  const linear = (start: number) => {
-    const v = parseInt(color.slice(start, start + 2), 16) / 255
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
-  }
-  const lightness = 0.2126 * linear(1) + 0.7152 * linear(3) + 0.0722 * linear(5)
-  return 1.05 / (lightness + 0.05) >= 4.5 ? color : '#000000'
 }

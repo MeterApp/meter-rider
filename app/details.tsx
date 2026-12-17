@@ -1,4 +1,3 @@
-import { Row, Spacer, Button, FieldGroup, Host, ListItem, Text } from '@expo/ui'
 import { Redirect, router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Alert } from 'react-native'
@@ -7,6 +6,7 @@ import type { Review } from '../src/rides'
 import { call, open, site, useOperation, useSession } from '../src/session'
 import { report } from '../src/telemetry'
 import { config } from '../src/auth'
+import { Button, Card, Detail, Message, Row, Screen, Section } from '../src/ui'
 
 function amount(minor: number, currency: string) {
   const format = new Intl.NumberFormat(undefined, { style: 'currency', currency })
@@ -65,129 +65,79 @@ export default function Details() {
       'Check Activity for the latest ride status before trying again.',
     )
   }
+  const ended = ['completed', 'canceled'].includes(ride?.status ?? current.status)
+  const primary = ride?.track_url
+    ? {
+        label: ride.requires_payment_action ? 'Finish payment on Meter' : 'Track ride',
+        onPress: () => void open(ride.track_url!),
+      }
+    : ended && current.dropoff
+      ? { label: 'Rebook this ride', onPress: () => router.push('/plan?mode=again') }
+      : null
+  const state = (ride?.trip_state || current.status).replaceAll('_', ' ')
   return (
-    <Host style={{ flex: 1 }} seedColor={fleet.color}>
-      <FieldGroup>
-        <FieldGroup.Section title={current.ride_option?.name || fleet.name}>
-          <ListItem supportingText={new Date(current.scheduled_at).toLocaleString()}>
-            {(ride?.trip_state || current.status).replaceAll('_', ' ')}
-          </ListItem>
-          <ListItem supportingText="Pickup">{address(current.pickup)}</ListItem>
-          {current.dropoff && (
-            <ListItem supportingText="Destination">{address(current.dropoff)}</ListItem>
-          )}
-          {ride?.price && (
-            <ListItem supportingText="Quoted price">
-              {amount(ride.price.amount_minor, ride.price.currency)}
-            </ListItem>
-          )}
-          {ride?.driver && (
-            <ListItem
-              supportingText={[car?.color, car?.make, car?.model, car?.license_plate]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              {ride.driver.first_name || 'Assigned driver'}
-            </ListItem>
-          )}
-          {ride?.tracking.pickup_eta && (
-            <ListItem supportingText="Estimated pickup">
-              {new Date(ride.tracking.pickup_eta).toLocaleTimeString()}
-            </ListItem>
-          )}
-          {failed && <Text>Unable to refresh. Details may be out of date.</Text>}
-          <Row>
-            <Spacer />
-            <Button variant="text" label="Refresh status" onPress={() => retry(attempt + 1)} />
-            <Spacer />
-          </Row>
-        </FieldGroup.Section>
-        {ride?.track_url && (
-          <Row>
-            <Spacer />
-            <Button
-              label={
-                ride.requires_payment_action ? 'Finish payment on Meter' : 'Track ride on Meter'
-              }
-              onPress={() => void open(ride.track_url!)}
+    <Screen header footer={primary ? <Button label={primary.label} onPress={primary.onPress} /> : undefined}>
+      <Card>
+        <Detail label={current.ride_option?.name || fleet.name} value={state.charAt(0).toUpperCase() + state.slice(1)} />
+        <Detail label="Pickup time" value={new Date(current.scheduled_at).toLocaleString()} />
+        <Detail label="Pickup" value={address(current.pickup)} />
+        {current.dropoff ? <Detail label="Destination" value={address(current.dropoff)} /> : null}
+        {ride?.price ? <Detail label="Quoted price" value={amount(ride.price.amount_minor, ride.price.currency)} /> : null}
+        {ride?.tracking.pickup_eta ? (
+          <Detail label="Estimated pickup" value={new Date(ride.tracking.pickup_eta).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} />
+        ) : null}
+      </Card>
+      {ride?.driver && (
+        <Section title="Driver">
+          <Card>
+            <Row
+              icon={{ ios: 'person.fill', android: 'person' }}
+              title={ride.driver.first_name || 'Assigned driver'}
+              subtitle={[car?.color, car?.make, car?.model, car?.license_plate].filter(Boolean).join(' ') || null}
             />
-            <Spacer />
-          </Row>
-        )}
-        {ride?.receipt_url && (
-          <Row>
-            <Spacer />
-            <Button label="View receipt" onPress={() => void open(ride.receipt_url!)} />
-            <Spacer />
-          </Row>
-        )}
-        {ride?.tip_url && (
-          <Row>
-            <Spacer />
-            <Button label="Add a tip" onPress={() => void open(ride.tip_url!)} />
-            <Spacer />
-          </Row>
-        )}
-        {['completed', 'canceled'].includes(ride?.status ?? current.status) && current.dropoff && (
-          <Row>
-            <Spacer />
-            <Button label="Rebook" onPress={() => router.push('/plan?mode=again')} />
-            <Spacer />
-          </Row>
-        )}
-        {fleet.phone && (
-          <Row>
-            <Spacer />
-            <Button variant="text" label="Call dispatch" onPress={() => call(fleet.phone!)} />
-            <Spacer />
-          </Row>
-        )}
-        {config && (
-          <Row>
-            <Spacer />
-            <Button variant="text" label="Get help" onPress={() => site(fleet, 'contact')} />
-            <Spacer />
-          </Row>
-        )}
-        {ride?.cancellation?.can_cancel && !failed && (
-          <FieldGroup.Section title="Cancellation">
-            {review && (
-              <>
-                <Text>
-                  {!canConfirm
-                    ? 'Fee unavailable. Contact dispatch.'
-                    : fee === 0
-                      ? 'No cancellation fee'
-                      : 'Cancellation fee ' + amount(fee, currency!)}
-                </Text>
-                {review.preview.proposal?.notes?.map((n, i) => (
-                  <Text key={i}>{n.text}</Text>
-                ))}
-                <Row>
-                  <Spacer />
-                  <Button
-                    variant="text"
-                    label="Keep ride"
-                    disabled={busy}
-                    onPress={() => setReview(undefined)}
-                  />
-                  <Spacer />
-                </Row>
-              </>
-            )}
-            <Row>
-              <Spacer />
-              <Button
-                variant="outlined"
-                disabled={busy || (!!review && !canConfirm)}
-                label={review ? 'Confirm cancellation' : 'Review cancellation'}
-                onPress={cancel}
-              />
-              <Spacer />
-            </Row>
-          </FieldGroup.Section>
-        )}
-      </FieldGroup>
-    </Host>
+          </Card>
+        </Section>
+      )}
+      {failed && <Message tone="error">Unable to refresh. Details may be out of date.</Message>}
+      {(ride?.receipt_url || ride?.tip_url) && (
+        <Card>
+          {ride?.receipt_url ? (
+            <Row icon={{ ios: 'doc.plaintext', android: 'receipt_long' }} title="View receipt" onPress={() => void open(ride.receipt_url!)} />
+          ) : null}
+          {ride?.tip_url ? (
+            <Row icon={{ ios: 'heart', android: 'favorite' }} title="Add a tip" onPress={() => void open(ride.tip_url!)} />
+          ) : null}
+        </Card>
+      )}
+      <Card>
+        <Row icon={{ ios: 'arrow.clockwise', android: 'refresh' }} title="Refresh status" chevron={false} onPress={() => retry(attempt + 1)} />
+        {fleet.phone ? <Row icon={{ ios: 'phone.fill', android: 'call' }} title="Call dispatch" chevron={false} onPress={() => call(fleet.phone!)} /> : null}
+        {config ? <Row icon={{ ios: 'questionmark.circle', android: 'help' }} title="Get help" onPress={() => site(fleet, 'contact')} /> : null}
+      </Card>
+      {ride?.cancellation?.can_cancel && !failed && (
+        <Section
+          title={review ? 'Cancel this ride?' : undefined}
+          footer={review ? review.preview.proposal?.notes?.map((n) => n.text).join(' ') : undefined}
+        >
+          {review && (
+            <Message>
+              {!canConfirm
+                ? 'Fee unavailable. Contact dispatch.'
+                : fee === 0
+                  ? 'No cancellation fee.'
+                  : 'Cancellation fee ' + amount(fee, currency!) + '.'}
+            </Message>
+          )}
+          <Button
+            variant="destructive"
+            busy={busy}
+            disabled={!!review && !canConfirm}
+            label={review ? 'Confirm cancellation' : 'Cancel ride'}
+            onPress={cancel}
+          />
+          {review && <Button variant="tertiary" label="Keep ride" disabled={busy} onPress={() => setReview(undefined)} />}
+        </Section>
+      )}
+    </Screen>
   )
 }

@@ -1,68 +1,67 @@
-import { Row, Spacer, Button, FieldGroup, Host, ListItem, Text } from '@expo/ui'
 import { router } from 'expo-router'
 import { Alert, Share } from 'react-native'
 import { config } from '../../src/auth'
 import { origin } from '../../src/fleet'
 import { site, useSession } from '../../src/session'
+import { Button, Card, LargeTitle, Row, Screen, Section, Tile, Tiles } from '../../src/ui'
 
 export default function Account() {
   const { fleet, logout, places, note } = useSession()
   return (
-    <Host style={{ flex: 1 }} seedColor={fleet.color}>
-      <FieldGroup>
-        <Text textStyle={{ fontSize: 30, fontWeight: 'bold' }}>Account</Text>
-        <FieldGroup.Section title={fleet.name}>
-          {config && <ListItem onPress={() => site(fleet, 'profile')}>Rider profile</ListItem>}
-          {config && (
-            <ListItem onPress={() => site(fleet, 'profile/payment-methods')}>Wallet</ListItem>
-          )}
-          <ListItem
+    <Screen>
+      <LargeTitle>Account</LargeTitle>
+      {config && (
+        <Tiles>
+          <Tile icon={{ ios: 'person.crop.circle', android: 'account_circle' }} label="Profile" onPress={() => site(fleet, 'profile')} />
+          <Tile icon={{ ios: 'creditcard', android: 'credit_card' }} label="Wallet" onPress={() => site(fleet, 'profile/payment-methods')} />
+          <Tile icon={{ ios: 'doc.text', android: 'request_quote' }} label="My quotes" onPress={() => site(fleet, 'quotes')} />
+          <Tile icon={{ ios: 'questionmark.circle', android: 'help' }} label="Help" onPress={() => site(fleet, 'contact')} />
+        </Tiles>
+      )}
+      <Section title="On this phone">
+        <Card>
+          <Row
+            icon={{ ios: 'star', android: 'star' }}
+            title="Saved places"
+            subtitle={places.length ? places.length + ' saved' : 'None yet'}
             onPress={() => router.push('/places')}
-            supportingText={places.length + ' saved on this phone'}
-          >
-            Saved places
-          </ListItem>
-          <ListItem
+          />
+          <Row
+            icon={{ ios: 'text.bubble', android: 'chat' }}
+            title="Pickup preferences"
+            subtitle={note || 'Add a note for your driver'}
             onPress={() => router.push('/preferences')}
-            supportingText={note || 'Add a note for your driver'}
-          >
-            Pickup preferences
-          </ListItem>
-        </FieldGroup.Section>
-        {config && (
-          <FieldGroup.Section title="More">
-            <ListItem onPress={() => site(fleet, 'quotes')}>My quotes</ListItem>
-            <ListItem onPress={() => site(fleet, 'contact')}>Help and lost items</ListItem>
-            <ListItem
-              onPress={() =>
-                void Share.share({
-                  message: fleet.name + ' ' + origin + '/' + fleet.slug + '/booking',
-                }).catch(() => Alert.alert('Unable to share'))
-              }
-            >
-              Invite friends
-            </ListItem>
-          </FieldGroup.Section>
-        )}
-        <Row>
-          <Spacer />
-          <Button
-            variant="outlined"
-            label={config ? 'Sign out on this phone' : 'Exit preview'}
+          />
+        </Card>
+      </Section>
+      {config && (
+        <Card>
+          <Row
+            icon={{ ios: 'square.and.arrow.up', android: 'share' }}
+            title={'Share ' + fleet.name}
+            subtitle="Send friends the booking link"
             onPress={() =>
-              Alert.alert(
-                'Clear this session?',
-                'Saved places and preferences will be removed from this phone. Meter in your browser stays signed in.',
-                [
-                  { text: 'Keep session', style: 'cancel' },
-                  { text: 'Continue', onPress: logout },
-                ],
+              void Share.share({ message: fleet.name + ' ' + origin + '/' + fleet.slug + '/booking' }).catch(() =>
+                Alert.alert('Unable to share'),
               )
             }
           />
-          <Spacer />
-        </Row>
-      </FieldGroup>
-    </Host>
+        </Card>
+      )}
+      <Button
+        variant="destructive"
+        label={config ? 'Sign out on this phone' : 'Exit preview'}
+        onPress={() =>
+          Alert.alert(
+            'Sign out on this phone?',
+            'Saved places and preferences are removed from this phone. Meter in your browser stays signed in.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Sign out', style: 'destructive', onPress: logout },
+            ],
+          )
+        }
+      />
+    </Screen>
   )
 }
