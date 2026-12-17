@@ -674,7 +674,11 @@ function SavingsChoices({
   const set = (next: Picks) => onChange?.({ ...picks, ...next })
   const off = (kind: string) => {
     const line = savings.lines.find((l) => l.kind === kind)
-    return line ? line.label + ' · −' + money(line.amount_minor, savings.currency) : null
+    if (!line) return null
+    const amount = '−' + money(line.amount_minor, savings.currency)
+    return kind === 'credit'
+      ? amount + ' of ' + money(savings.credit_available_minor, savings.currency)
+      : line.label + ' · ' + amount
   }
   const paid = savings.amount_charged_minor === 0
   const vouchers = savings.vouchers_available > 0 || picks.voucher_id === null
