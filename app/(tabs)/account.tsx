@@ -36,6 +36,12 @@ export default function Account() {
           subtitle="Credit, offers and vouchers"
           onPress={() => router.push('/wallet')}
         />
+        <Row
+          icon={{ ios: 'gift', android: 'redeem' }}
+          title="Invite friends"
+          subtitle="You both get a discount"
+          onPress={() => router.push('/referral')}
+        />
       </Card>
       <Section title="On this phone">
         <Card>
