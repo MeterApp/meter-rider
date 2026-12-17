@@ -1,0 +1,87 @@
+{
+  "slides": {
+    "hero": {
+      "headline": "{{fleet}}, nur einen Tipp entfernt",
+      "sub": "Buche unsere Autos und Fahrer in Sekunden, Tag und Nacht."
+    },
+    "prices": {
+      "eyebrow": "Feste Preise",
+      "headline": "Den Fahrpreis vor der Buchung sehen",
+      "sub": "Preise von {{fleet_short}}, nicht von einem Algorithmus."
+    },
+    "drivers": {
+      "eyebrow": "Unsere Fahrer",
+      "headline": "Mit den besten Fahrern in {{city}}",
+      "sub": "Profis aus der Gegend, die jede Abkürzung kennen."
+    },
+    "fleet": {
+      "eyebrow": "Unsere Flotte",
+      "headline": "Ein Auto für jede Fahrt",
+      "sub": "Für jeden Tag, für die ganze Gruppe oder etwas mehr Komfort."
+    },
+    "later": {
+      "eyebrow": "Vorab buchen",
+      "headline": "Die Fahrt zum Frühflug heute buchen",
+      "sub": "Datum und Uhrzeit wählen. Wir sind pünktlich da."
+    },
+    "activity": {
+      "eyebrow": "Aktivität",
+      "headline": "Alle Fahrten an einem Ort",
+      "sub": "Anstehende Fahrten und Belege, alles beisammen."
+    },
+    "local": {
+      "headline": "Lokal unterwegs",
+      "sub": "Seit {{since}} in {{city}}. Jede Fahrt unterstützt ein lokales Unternehmen."
+    }
+  },
+  "callout": {
+    "top_rated": "Top bewertet",
+    "rides": "{{count}} Fahrten",
+    "driving_since": "Fährt seit {{year}}",
+    "reserved": "Reserviert",
+    "receipt": "Beleg",
+    "total": "Gesamt",
+    "years": "Jahre in {{city}}",
+    "cars": "Autos im Einsatz",
+    "rating": "Bewertung",
+    "drivers": "{{count}} Fahrer aus der Region"
+  },
+  "app": {
+    "tab_home": "Start",
+    "tab_services": "Services",
+    "tab_activity": "Aktivität",
+    "tab_account": "Konto",
+    "where_to": "Wohin?",
+    "later": "Später",
+    "saved_places": "Gespeicherte Orte",
+    "home": "Zuhause",
+    "work": "Arbeit",
+    "edit_places": "Orte bearbeiten",
+    "services": "Services",
+    "see_all": "Alle",
+    "get_ride": "Fahrt buchen",
+    "reserve": "Vorbestellen",
+    "get_quote": "Angebot",
+    "call_dispatch": "Zentrale anrufen",
+    "choose_ride": "Fahrt wählen",
+    "your_route": "Deine Route",
+    "pickup": "Abholung",
+    "destination": "Ziel",
+    "seats": "{{count}} Sitze",
+    "fixed": "Festpreis",
+    "choose_option": "{{ride}} wählen",
+    "plan": "Fahrt planen",
+    "current_location": "Aktueller Ort",
+    "pickup_date": "Abholdatum",
+    "pickup_time": "Abholzeit",
+    "passengers": "Fahrgäste",
+    "see_prices": "Preise ansehen",
+    "status_assigned": "Fahrer zugewiesen",
+    "status_confirmed": "Bestätigt",
+    "your_driver": "Dein Fahrer",
+    "track": "Fahrt verfolgen",
+    "upcoming": "Anstehend",
+    "past": "Vergangen",
+    "completed": "Abgeschlossen"
+  }
+}

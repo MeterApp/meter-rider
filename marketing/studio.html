@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fleet screenshot studio</title>
+    <meta
+      name="claude:search"
+      content="A studio for a taxi or car-service fleet's App Store screenshots. Change the fleet name, brand color, city, logo, cars and top drivers, pick a language and device, and the seven branded slides redraw live. Looks like an App Store gallery on a dark ground; also called a store listing or marketing screenshot generator."
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0b0c;
+        --panel: #161618;
+        --line: #2c2c2e;
+        --ink: #f5f5f7;
+        --dim: rgba(235, 235, 245, 0.6);
+        --tint: #f5b700;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html,
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.45 -apple-system,
+          system-ui,
+          sans-serif;
+      }
+      header {
+        padding: 20px max(4vw, 16px) 8px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px 16px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        letter-spacing: -0.3px;
+      }
+      header p {
+        margin: 0;
+        color: var(--dim);
+      }
+      main {
+        display: grid;
+        grid-template-columns: 320px minmax(0, 1fr);
+        gap: 20px;
+        padding: 12px max(4vw, 16px) 32px;
+      }
+      @media (max-width: 820px) {
+        main {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: var(--panel);
+        border-radius: 18px;
+        padding: 16px;
+        align-self: start;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 13px;
+        color: var(--dim);
+      }
+      input,
+      select,
+      textarea {
+        font:
+          16px -apple-system,
+          system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: #000;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 9px 10px;
+        min-height: 44px;
+      }
+      textarea {
+        font:
+          12px/1.4 ui-monospace,
+          Menlo,
+          monospace;
+        min-height: 220px;
+        resize: vertical;
+      }
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--tint);
+        outline-offset: 2px;
+      }
+      .pair {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px;
+      }
+      .color {
+        display: flex;
+        gap: 8px;
+      }
+      .color input[type='color'] {
+        width: 52px;
+        padding: 4px;
+        flex: none;
+      }
+      button {
+        font:
+          600 15px -apple-system,
+          system-ui,
+          sans-serif;
+        min-height: 44px;
+        border-radius: 22px;
+        border: 0;
+        background: var(--tint);
+        color: #000;
+        cursor: pointer;
+      }
+      button.ghost {
+        background: #2c2c2e;
+        color: var(--ink);
+      }
+      .err {
+        color: #ff453a;
+        font-size: 13px;
+        white-space: pre-wrap;
+      }
+      .strip {
+        display: flex;
+        gap: 14px;
+        overflow-x: auto;
+        padding-bottom: 10px;
+        scroll-snap-type: x mandatory;
+      }
+      .shot {
+        flex: none;
+        scroll-snap-align: start;
+        border-radius: 22px;
+        overflow: hidden;
+        background: #000;
+        position: relative;
+        cursor: zoom-in;
+        border: 0;
+        padding: 0;
+      }
+      .shot iframe {
+        border: 0;
+        transform-origin: 0 0;
+        pointer-events: none;
+        position: absolute;
+        left: 0;
+        top: 0;
+      }
+      .note {
+        color: var(--dim);
+        font-size: 13px;
+        margin: 10px 0 0;
+      }
+      dialog {
+        border: 0;
+        padding: 0;
+        background: transparent;
+        max-width: 96vw;
+        max-height: 96vh;
+      }
+      dialog::backdrop {
+        background: rgba(0, 0, 0, 0.85);
+      }
+      dialog .shot {
+        cursor: zoom-out;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Fleet screenshot studio</h1>
+      <p>
+        Seven App Store slides, drawn from one fleet's brand. Edit on the left; the gallery redraws.
+      </p>
+    </header>
+    <main>
+      <form id="form" autocomplete="off">
+        <label
+          >Start from<select id="preset">
+            <option value="harbor-cars">Harbor Cars (amber)</option>
+            <option value="lakeshore-black-car">Lakeshore Black Car (dark red)</option>
+          </select></label
+        >
+        <label>Fleet name<input id="name" /></label>
+        <div class="pair">
+          <label>Short name<input id="short" /></label><label>City<input id="city" /></label>
+        </div>
+        <label
+          >Brand color<span class="color"
+            ><input type="color" id="colorPick" aria-label="Pick brand color" /><input
+              id="color"
+              spellcheck="false" /></span
+        ></label>
+        <div class="pair">
+          <label>Serving since<input id="since" inputmode="numeric" /></label
+          ><label>Dispatch phone<input id="phone" /></label>
+        </div>
+        <label>Logo URL (https)<input id="logo" placeholder="Monogram if empty" /></label>
+        <label>Top drivers, first names<input id="drivers" /></label>
+        <div class="pair">
+          <label>Language<select id="locale"></select></label
+          ><label>Device<select id="device"></select></label>
+        </div>
+        <label
+          >Everything else: cars, prices, photos, sample trip<textarea
+            id="json"
+            spellcheck="false"
+          ></textarea>
+        </label>
+        <div id="err" class="err" role="alert"></div>
+        <div class="pair">
+          <button type="button" id="save">Download fleet.json</button
+          ><button type="button" class="ghost" id="reset">Reset</button>
+        </div>
+      </form>
+      <section>
+        <div id="strip" class="strip" aria-label="Screenshots"></div>
+        <p class="note">
+          Sample fleets, drivers, trips and phone numbers. Render the PNGs at App Store sizes with
+          <code>node marketing/render.mjs --fleet your-fleet.json</code>.
+        </p>
+      </section>
+    </main>
+    <dialog id="zoom"></dialog>
+    <script type="module">
+      import { checkStrings, composeSlide, context, SLIDES } from './src/compose.mjs'
+      import { DEVICES, LOCALES } from './src/locales.mjs'
+      {
+        const $ = (id) => document.getElementById(id)
+        const get = (p) =>
+          fetch(p).then((r) => {
+            if (!r.ok) throw Error(`${p}: ${r.status}`)
+            return p.endsWith('.json') ? r.json() : r.text()
+          })
+        const css = (await get('./src/store.css')) + '\n' + (await get('./src/phone.css'))
+        const en = await get('./translations/en.json')
+        const strings = {}
+        const fleets = {}
+        let fleet
+
+        for (const [code, l] of Object.entries(LOCALES)) $('locale').add(new Option(l.name, code))
+        for (const [id, d] of Object.entries(DEVICES)) $('device').add(new Option(d.label, id))
+        const fields = ['name', 'short', 'city', 'color', 'since', 'phone', 'logo']
+
+        async function load(preset) {
+          fleets[preset] ??= await get(`./fleets/${preset}.json`)
+          fleet = structuredClone(fleets[preset])
+          fill()
+          draw()
+        }
+        function fill() {
+          for (const f of fields) $(f).value = fleet[f] ?? ''
+          $('colorPick').value = /^#[0-9a-f]{6}$/i.test(fleet.color) ? fleet.color : '#ffffff'
+          $('drivers').value = fleet.drivers.map((d) => d.name).join(', ')
+          const { name, short, city, color, since, phone, logo, drivers, ...rest } = fleet
+          $('json').value = JSON.stringify(rest, null, 2)
+        }
+        function read() {
+          const rest = JSON.parse($('json').value)
+          const next = { ...rest }
+          for (const f of fields) next[f] = $(f).value.trim() || null
+          next.since = Number(next.since) || 2010
+          if (next.logo && !/^https:\/\//.test(next.logo))
+            throw Error('The logo must be an https URL.')
+          const names = $('drivers')
+            .value.split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+          if (names.length < 3) throw Error('Name at least three drivers.')
+          next.drivers = names.map((n, i) => ({
+            ...(fleet.drivers[i] ?? fleet.drivers.at(-1)),
+            name: n,
+          }))
+          if (!Array.isArray(next.rides) || next.rides.length < 3)
+            throw Error('List at least three rides.')
+          return next
+        }
+        const base = new URL('./fleets/', location.href)
+        async function draw() {
+          $('err').textContent = ''
+          let next
+          try {
+            next = read()
+          } catch (e) {
+            $('err').textContent = e.message
+            return
+          }
+          fleet = next
+          $('colorPick').value = /^#[0-9a-f]{6}$/i.test(fleet.color) ? fleet.color : '#ffffff'
+          const code = $('locale').value
+          try {
+            strings[code] ??= checkStrings(
+              en,
+              code === 'en' ? en : await get(`./translations/${code}.json`),
+              code,
+            )
+            const device = DEVICES[$('device').value]
+            const ctx = context({
+              fleet,
+              strings: strings[code],
+              code,
+              asset: (p) => new URL(p, base).href,
+            })
+            const h = 560
+            const k = h / device.height
+            $('strip').innerHTML = ''
+            for (const slide of SLIDES) {
+              const b = document.createElement('button')
+              b.className = 'shot'
+              b.type = 'button'
+              b.setAttribute('aria-label', `Enlarge ${slide.id}`)
+              b.style.cssText = `width:${device.width * k}px;height:${h}px`
+              const f = document.createElement('iframe')
+              f.title = slide.id
+              f.width = device.width
+              f.height = device.height
+              f.style.transform = `scale(${k})`
+              f.srcdoc = composeSlide({ slide, ctx, device, css })
+              b.append(f)
+              b.onclick = () => zoom(f.srcdoc, device)
+              $('strip').append(b)
+            }
+          } catch (e) {
+            $('err').textContent = e.message
+          }
+        }
+        function zoom(doc, device) {
+          const h = Math.min(innerHeight * 0.94, device.height)
+          const k = Math.min(h / device.height, (innerWidth * 0.96) / device.width)
+          $('zoom').innerHTML =
+            `<button class="shot" type="button" aria-label="Close" style="width:${device.width * k}px;height:${device.height * k}px"><iframe title="Enlarged slide" width="${device.width}" height="${device.height}" style="transform:scale(${k})"></iframe></button>`
+          $('zoom').querySelector('iframe').srcdoc = doc
+          $('zoom').querySelector('button').onclick = () => $('zoom').close()
+          $('zoom').showModal()
+        }
+        let timer
+        $('form').addEventListener('input', (e) => {
+          if (e.target.id === 'preset') return
+          if (e.target.id === 'colorPick') $('color').value = e.target.value
+          clearTimeout(timer)
+          timer = setTimeout(draw, 250)
+        })
+        $('preset').onchange = () => load($('preset').value)
+        $('reset').onclick = () => {
+          delete fleets[$('preset').value]
+          load($('preset').value)
+        }
+        $('save').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(JSON.stringify(read(), null, 2) + '\n')
+            $('save').textContent = 'Copied'
+            setTimeout(() => ($('save').textContent = 'Copy fleet.json'), 1500)
+          } catch (e) {
+            $('err').textContent = e.message
+          }
+        }
+        // Keep edits when the page reloads for a new version.
+        const hot = window.claude?.hot
+        hot?.snapshot?.(() => ({
+          fleet,
+          preset: $('preset').value,
+          locale: $('locale').value,
+          device: $('device').value,
+        }))
+        const saved = await new Promise((r) => (hot?.ready ? hot.ready(r) : r(hot?.data ?? {})))
+        if (saved?.fleet) {
+          for (const k of ['preset', 'locale', 'device']) if (saved[k]) $(k).value = saved[k]
+          fleet = saved.fleet
+          fill()
+          draw()
+        } else await load('harbor-cars')
+      }
+    </script>
+  </body>
+</html>
