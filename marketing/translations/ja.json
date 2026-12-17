@@ -1,0 +1,87 @@
+{
+  "slides": {
+    "hero": {
+      "headline": "{{fleet}}をワンタップで",
+      "sub": "車とドライバーを数秒で予約。昼も夜も。"
+    },
+    "prices": {
+      "eyebrow": "事前確定運賃",
+      "headline": "予約前に運賃がわかる",
+      "sub": "料金を決めるのは{{fleet_short}}。アルゴリズムではありません。"
+    },
+    "drivers": {
+      "eyebrow": "ドライバー",
+      "headline": "{{city}}屈指のドライバーと",
+      "sub": "近道を知り尽くした地元のプロ。"
+    },
+    "fleet": {
+      "eyebrow": "車両",
+      "headline": "どんな移動にも合う一台を",
+      "sub": "普段使いから大人数、ワンランク上の移動まで。"
+    },
+    "later": {
+      "eyebrow": "事前予約",
+      "headline": "早朝の空港送迎を今夜のうちに",
+      "sub": "日時を選ぶだけ。時間どおりに伺います。"
+    },
+    "activity": {
+      "eyebrow": "アクティビティ",
+      "headline": "すべての乗車をひとつの場所に",
+      "sub": "予定の乗車も領収書もまとめて確認。"
+    },
+    "local": {
+      "headline": "地元の足を、地元で",
+      "sub": "{{since}}年から{{city}}で営業。乗るたびに地元の会社を応援。"
+    }
+  },
+  "callout": {
+    "top_rated": "高評価",
+    "rides": "{{count}}回の乗車",
+    "driving_since": "{{year}}年から乗務",
+    "reserved": "予約済み",
+    "receipt": "領収書",
+    "total": "合計",
+    "years": "{{city}}での年数",
+    "cars": "走行中の車両",
+    "rating": "乗客の評価",
+    "drivers": "地元ドライバー{{count}}人"
+  },
+  "app": {
+    "tab_home": "ホーム",
+    "tab_services": "サービス",
+    "tab_activity": "アクティビティ",
+    "tab_account": "アカウント",
+    "where_to": "どこへ行きますか？",
+    "later": "あとで",
+    "saved_places": "保存した場所",
+    "home": "自宅",
+    "work": "職場",
+    "edit_places": "保存した場所を編集",
+    "services": "サービス",
+    "see_all": "すべて表示",
+    "get_ride": "配車する",
+    "reserve": "予約する",
+    "get_quote": "見積もり",
+    "call_dispatch": "配車センターに電話",
+    "choose_ride": "車種を選ぶ",
+    "your_route": "ルート",
+    "pickup": "乗車地",
+    "destination": "目的地",
+    "seats": "{{count}}席",
+    "fixed": "定額",
+    "choose_option": "{{ride}}を選ぶ",
+    "plan": "乗車を計画",
+    "current_location": "現在地",
+    "pickup_date": "乗車日",
+    "pickup_time": "乗車時刻",
+    "passengers": "人数",
+    "see_prices": "料金を見る",
+    "status_assigned": "ドライバー決定",
+    "status_confirmed": "確定",
+    "your_driver": "ドライバー",
+    "track": "乗車を追跡",
+    "upcoming": "予定",
+    "past": "過去",
+    "completed": "完了"
+  }
+}

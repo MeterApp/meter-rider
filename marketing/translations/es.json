@@ -1,0 +1,87 @@
+{
+  "slides": {
+    "hero": {
+      "headline": "{{fleet}}, a un toque",
+      "sub": "Reserva nuestros autos y conductores en segundos, de día o de noche."
+    },
+    "prices": {
+      "eyebrow": "Tarifas claras",
+      "headline": "Ve la tarifa antes de reservar",
+      "sub": "Precios fijados por {{fleet_short}}, no por un algoritmo."
+    },
+    "drivers": {
+      "eyebrow": "Nuestros conductores",
+      "headline": "Viaja con los mejores conductores de {{city}}",
+      "sub": "Profesionales locales que conocen cada atajo."
+    },
+    "fleet": {
+      "eyebrow": "Nuestra flota",
+      "headline": "Un auto para cada viaje",
+      "sub": "Viajes diarios, espacio para todos y algo más especial."
+    },
+    "later": {
+      "eyebrow": "Reserva con tiempo",
+      "headline": "Reserva hoy el viaje al aeropuerto",
+      "sub": "Elige fecha y hora. Ahí estaremos."
+    },
+    "activity": {
+      "eyebrow": "Actividad",
+      "headline": "Todos tus viajes en un lugar",
+      "sub": "Próximos viajes y recibos, todo junto."
+    },
+    "local": {
+      "headline": "Viaja local",
+      "sub": "En {{city}} desde {{since}}. Cada viaje apoya a un negocio local."
+    }
+  },
+  "callout": {
+    "top_rated": "Mejor valorado",
+    "rides": "{{count}} viajes",
+    "driving_since": "Conduce desde {{year}}",
+    "reserved": "Reservado",
+    "receipt": "Recibo",
+    "total": "Total",
+    "years": "Años en {{city}}",
+    "cars": "Autos en la calle",
+    "rating": "Valoración",
+    "drivers": "{{count}} conductores locales"
+  },
+  "app": {
+    "tab_home": "Inicio",
+    "tab_services": "Servicios",
+    "tab_activity": "Actividad",
+    "tab_account": "Cuenta",
+    "where_to": "¿A dónde vas?",
+    "later": "Después",
+    "saved_places": "Lugares guardados",
+    "home": "Casa",
+    "work": "Trabajo",
+    "edit_places": "Editar lugares",
+    "services": "Servicios",
+    "see_all": "Ver todo",
+    "get_ride": "Pedir viaje",
+    "reserve": "Reservar",
+    "get_quote": "Cotizar",
+    "call_dispatch": "Llamar a la central",
+    "choose_ride": "Elige un viaje",
+    "your_route": "Tu ruta",
+    "pickup": "Recogida",
+    "destination": "Destino",
+    "seats": "{{count}} asientos",
+    "fixed": "Precio fijo",
+    "choose_option": "Elegir {{ride}}",
+    "plan": "Planea tu viaje",
+    "current_location": "Ubicación actual",
+    "pickup_date": "Fecha de recogida",
+    "pickup_time": "Hora de recogida",
+    "passengers": "Pasajeros",
+    "see_prices": "Ver precios",
+    "status_assigned": "Conductor asignado",
+    "status_confirmed": "Confirmado",
+    "your_driver": "Tu conductor",
+    "track": "Seguir viaje",
+    "upcoming": "Próximos",
+    "past": "Anteriores",
+    "completed": "Completado"
+  }
+}

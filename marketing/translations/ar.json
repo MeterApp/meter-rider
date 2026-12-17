@@ -1,0 +1,87 @@
+{
+  "slides": {
+    "hero": {
+      "headline": "{{fleet}} بلمسة واحدة",
+      "sub": "احجز سياراتنا وسائقينا في ثوانٍ، ليلاً أو نهاراً."
+    },
+    "prices": {
+      "eyebrow": "أسعار واضحة",
+      "headline": "اعرف الأجرة قبل الحجز",
+      "sub": "أسعار تحددها {{fleet_short}}، لا خوارزمية."
+    },
+    "drivers": {
+      "eyebrow": "سائقونا",
+      "headline": "تنقّل مع أفضل سائقي {{city}}",
+      "sub": "محترفون محليون يعرفون كل طريق مختصر."
+    },
+    "fleet": {
+      "eyebrow": "أسطولنا",
+      "headline": "سيارة لكل رحلة",
+      "sub": "رحلات يومية، ومساحة للجميع، وراحة أكبر."
+    },
+    "later": {
+      "eyebrow": "احجز مسبقاً",
+      "headline": "احجز رحلة المطار المبكرة الليلة",
+      "sub": "اختر التاريخ والوقت، وسنكون هناك."
+    },
+    "activity": {
+      "eyebrow": "النشاط",
+      "headline": "كل رحلاتك في مكان واحد",
+      "sub": "الرحلات القادمة والإيصالات معاً."
+    },
+    "local": {
+      "headline": "تنقّل محلياً",
+      "sub": "نخدم {{city}} منذ {{since}}. كل رحلة تدعم عملاً محلياً."
+    }
+  },
+  "callout": {
+    "top_rated": "الأعلى تقييماً",
+    "rides": "{{count}} رحلة",
+    "driving_since": "يقود منذ {{year}}",
+    "reserved": "محجوز",
+    "receipt": "الإيصال",
+    "total": "الإجمالي",
+    "years": "سنوات في {{city}}",
+    "cars": "سيارة على الطريق",
+    "rating": "تقييم الركاب",
+    "drivers": "{{count}} سائقاً محلياً"
+  },
+  "app": {
+    "tab_home": "الرئيسية",
+    "tab_services": "الخدمات",
+    "tab_activity": "النشاط",
+    "tab_account": "الحساب",
+    "where_to": "إلى أين؟",
+    "later": "لاحقاً",
+    "saved_places": "الأماكن المحفوظة",
+    "home": "المنزل",
+    "work": "العمل",
+    "edit_places": "تعديل الأماكن",
+    "services": "الخدمات",
+    "see_all": "عرض الكل",
+    "get_ride": "اطلب رحلة",
+    "reserve": "احجز لاحقاً",
+    "get_quote": "اطلب عرض سعر",
+    "call_dispatch": "اتصل بالمركز",
+    "choose_ride": "اختر رحلة",
+    "your_route": "مسارك",
+    "pickup": "نقطة الانطلاق",
+    "destination": "الوجهة",
+    "seats": "{{count}} مقاعد",
+    "fixed": "سعر ثابت",
+    "choose_option": "اختر {{ride}}",
+    "plan": "خطط لرحلتك",
+    "current_location": "موقعي الحالي",
+    "pickup_date": "تاريخ الانطلاق",
+    "pickup_time": "وقت الانطلاق",
+    "passengers": "الركاب",
+    "see_prices": "عرض الأسعار",
+    "status_assigned": "تم تعيين السائق",
+    "status_confirmed": "مؤكد",
+    "your_driver": "سائقك",
+    "track": "تتبع الرحلة",
+    "upcoming": "القادمة",
+    "past": "السابقة",
+    "completed": "مكتملة"
+  }
+}

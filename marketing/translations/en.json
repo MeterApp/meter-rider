@@ -1,0 +1,87 @@
+{
+  "slides": {
+    "hero": {
+      "headline": "{{fleet}}, one tap away",
+      "sub": "Book our cars and drivers in seconds, day or night."
+    },
+    "prices": {
+      "eyebrow": "Upfront fares",
+      "headline": "See the fare before you book",
+      "sub": "Prices set by {{fleet_short}}, not an algorithm."
+    },
+    "drivers": {
+      "eyebrow": "Our drivers",
+      "headline": "Ride with {{city}}'s best drivers",
+      "sub": "Local pros who know every shortcut."
+    },
+    "fleet": {
+      "eyebrow": "Our fleet",
+      "headline": "A car for every trip",
+      "sub": "Everyday rides, room for the whole crew and a step up."
+    },
+    "later": {
+      "eyebrow": "Reserve ahead",
+      "headline": "Book the early airport run tonight",
+      "sub": "Pick a date and time. We'll be there."
+    },
+    "activity": {
+      "eyebrow": "Activity",
+      "headline": "Every ride in one place",
+      "sub": "Upcoming trips and receipts, all together."
+    },
+    "local": {
+      "headline": "Ride local",
+      "sub": "Serving {{city}} since {{since}}. Every ride supports a local business."
+    }
+  },
+  "callout": {
+    "top_rated": "Top rated",
+    "rides": "{{count}} rides",
+    "driving_since": "Driving since {{year}}",
+    "reserved": "Reserved",
+    "receipt": "Receipt",
+    "total": "Total",
+    "years": "Years in {{city}}",
+    "cars": "Cars on the road",
+    "rating": "Rider rating",
+    "drivers": "{{count}} local drivers"
+  },
+  "app": {
+    "tab_home": "Home",
+    "tab_services": "Services",
+    "tab_activity": "Activity",
+    "tab_account": "Account",
+    "where_to": "Where to?",
+    "later": "Later",
+    "saved_places": "Saved places",
+    "home": "Home",
+    "work": "Work",
+    "edit_places": "Edit saved places",
+    "services": "Services",
+    "see_all": "See all",
+    "get_ride": "Get a ride",
+    "reserve": "Reserve for later",
+    "get_quote": "Get a quote",
+    "call_dispatch": "Call dispatch",
+    "choose_ride": "Choose a ride",
+    "your_route": "Your route",
+    "pickup": "Pickup",
+    "destination": "Destination",
+    "seats": "{{count}} seats",
+    "fixed": "Fixed price",
+    "choose_option": "Choose {{ride}}",
+    "plan": "Plan your ride",
+    "current_location": "Current location",
+    "pickup_date": "Pickup date",
+    "pickup_time": "Pickup time",
+    "passengers": "Passengers",
+    "see_prices": "See prices",
+    "status_assigned": "Driver assigned",
+    "status_confirmed": "Confirmed",
+    "your_driver": "Your driver",
+    "track": "Track ride",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "completed": "Completed"
+  }
+}

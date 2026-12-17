@@ -1,0 +1,346 @@
+/* Phone screens: the app's dark tokens from src/theme.ts at 1x. */
+.ph {
+  --surface: #1c1c1e;
+  --raised: #2c2c2e;
+  --sep: #38383a;
+  --sec: rgba(235, 235, 245, 0.6);
+  --link: #0a84ff;
+  position: absolute;
+  inset: 0;
+  padding: 62px 16px 0;
+  background: #000;
+  color: #fff;
+  font: 400 17px/22px var(--font);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: start;
+}
+.ph .ic {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.brandrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 6px;
+}
+.brandrow .logo--mono {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.title {
+  margin: 0;
+  font: 700 26px/32px var(--font);
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.large {
+  margin: 8px 0 0;
+  font: 700 34px/41px var(--font);
+  letter-spacing: -0.4px;
+}
+.nav {
+  position: relative;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: -4px 0 4px;
+}
+.nav__back {
+  position: absolute;
+  inset-inline-start: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--raised);
+  display: grid;
+  place-items: center;
+}
+[dir='rtl'] .nav__back .ic {
+  transform: scaleX(-1);
+}
+.nav__title {
+  font: 600 17px/22px var(--font);
+  white-space: nowrap;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding-inline: 18px 8px;
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--sec);
+}
+.search__label {
+  flex: 1;
+  color: #fff;
+  font: 600 19px/24px var(--font);
+  white-space: nowrap;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 20px;
+  background: var(--raised);
+  color: #fff;
+  font: 600 15px/20px var(--font);
+  white-space: nowrap;
+}
+.chip .ic {
+  width: 17px;
+  height: 17px;
+  color: var(--accent);
+}
+.chip--link {
+  color: var(--link);
+}
+.chip--link .ic {
+  color: var(--link);
+}
+.chip--on {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.chip--on .ic {
+  color: var(--on-fill);
+}
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sec {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 14px 4px 0;
+  font: 700 22px/28px var(--font);
+}
+.sec__action {
+  font: 400 17px/22px var(--font);
+  color: var(--accent);
+}
+.card {
+  border-radius: 22px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 10px 16px;
+  position: relative;
+}
+.row + .row::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 52px 0;
+  height: 0.5px;
+  background: var(--sep);
+}
+.row__icon {
+  width: 24px;
+  display: grid;
+  place-items: center;
+  color: var(--sec);
+}
+.row__icon.tint {
+  color: var(--accent);
+}
+.row__icon--empty {
+  height: 22px;
+}
+.row__text {
+  flex: 1;
+  min-width: 0;
+}
+.row__title {
+  font: 400 17px/22px var(--font);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.row__sub {
+  font: 400 14px/19px var(--font);
+  color: var(--sec);
+  white-space: nowrap;
+}
+.row__value {
+  font: 600 17px/22px var(--font);
+  white-space: nowrap;
+}
+.row__chev {
+  color: var(--sep);
+}
+.row__chev .ic {
+  width: 14px;
+  height: 14px;
+}
+[dir='rtl'] .row__chev .ic {
+  transform: scaleX(-1);
+}
+.row--on {
+  background: var(--raised);
+}
+.row--on .row__title {
+  font-weight: 600;
+}
+.route .row + .row::before {
+  inset-inline-start: 52px;
+}
+.dot {
+  width: 24px;
+  display: grid;
+  place-items: center;
+}
+.dot::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+}
+.dot--to::after {
+  border-radius: 2px;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 92px;
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--surface);
+  font: 600 15px/20px var(--font);
+}
+.tile .ic {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}
+.tile--on {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.tile--on .ic {
+  color: var(--on-fill);
+}
+.foot {
+  position: absolute;
+  inset: auto 16px 34px;
+}
+.btn {
+  height: 54px;
+  border-radius: 27px;
+  background: var(--fill);
+  color: var(--on-fill);
+  display: grid;
+  place-items: center;
+  font: 600 17px/22px var(--font);
+  white-space: nowrap;
+  padding: 0 20px;
+}
+.tabbar {
+  position: absolute;
+  inset: auto 16px 26px;
+  height: 64px;
+  border-radius: 32px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 4px;
+  background: rgba(40, 40, 44, 0.86);
+  box-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.14) inset,
+    0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 28px;
+  color: #fff;
+  font: 600 10px/13px var(--font);
+  white-space: nowrap;
+}
+.tab .ic {
+  width: 22px;
+  height: 22px;
+}
+.tab--on {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--accent);
+}
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 4px 0;
+}
+.status .pill {
+  font-size: 15px;
+  padding: 6px 14px;
+}
+.status__when {
+  font: 700 26px/32px var(--font);
+  letter-spacing: -0.4px;
+}
+.driver {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+}
+.driver__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.driver__name {
+  font: 700 22px/28px var(--font);
+}
+.driver__meta {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 15px/20px var(--font);
+  white-space: nowrap;
+}
+.driver__meta .ic {
+  width: 15px;
+  height: 15px;
+}
+.driver__car {
+  font: 400 15px/20px var(--font);
+  color: var(--sec);
+  white-space: nowrap;
+}
+.plate {
+  color: #fff;
+  font-weight: 600;
+}

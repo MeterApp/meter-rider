@@ -52,6 +52,10 @@ Launch the rebuilt app and continue with Meter. **A configured build can create 
 
 This is an English-language starter. Automated trusted-contact sharing, earned referral credits, push notifications, native shuttle ticketing, live maps and store publishing are outside this release. For managed publishing, see Rider app in your Meter dashboard. Your business retains its own store accounts and approval decisions.
 
+## App Store screenshots
+
+[marketing/](marketing/README.md) draws seven branded App Store slides from a fleet file (name, color, logo, city, cars and top drivers) in five languages, with a studio to try a brand in the browser.
+
 ## Development
 
 Screens follow the [design rules](docs/design.md): every screen renders `Screen`, and its one primary button sits in the footer above the keyboard. `npm test` checks these rules.

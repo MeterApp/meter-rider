@@ -1,0 +1,66 @@
+{
+  "$comment": "Sample fleet with a dark brand color, to check the accent rules from docs/design.md.",
+  "name": "Lakeshore Black Car",
+  "short": "Lakeshore",
+  "color": "#8C1D2B",
+  "logo": null,
+  "city": "Chicago",
+  "since": 1998,
+  "cars_on_road": 64,
+  "driver_count": 52,
+  "rating": 4.9,
+  "currency": "USD",
+  "phone": "(312) 555-0187",
+  "rides": [
+    {
+      "name": "Sedan",
+      "seats": 3,
+      "body": "executive",
+      "paint": "#0D0E11",
+      "price": 74,
+      "image": null
+    },
+    { "name": "SUV", "seats": 6, "body": "suv", "paint": "#16171A", "price": 96, "image": null },
+    {
+      "name": "Sprinter",
+      "seats": 12,
+      "body": "van",
+      "paint": "#1C1D21",
+      "price": 180,
+      "image": null
+    },
+    {
+      "name": "Everyday",
+      "seats": 4,
+      "body": "sedan",
+      "paint": "#B8BEC6",
+      "price": 48,
+      "image": null
+    }
+  ],
+  "drivers": [
+    {
+      "name": "Tomasz",
+      "rating": 4.99,
+      "rides": 5120,
+      "since": 2007,
+      "car": "Lincoln Continental",
+      "plate": "LBC 4417",
+      "photo": null
+    },
+    { "name": "Aisha", "rating": 4.98, "rides": 3390, "since": 2012, "photo": null },
+    { "name": "Luis", "rating": 4.97, "rides": 2875, "since": 2015, "photo": null },
+    { "name": "Grace", "rating": 4.96, "rides": 2210, "since": 2017, "photo": null }
+  ],
+  "story": {
+    "pickup": "233 S Wacker Dr",
+    "dropoff": "O'Hare Terminal 3",
+    "home": "1550 N Lake Shore Dr",
+    "work": "233 S Wacker Dr",
+    "past": [
+      { "to": "United Center", "price": 32 },
+      { "to": "Midway Airport", "price": 58 },
+      { "to": "Navy Pier", "price": 24 }
+    ]
+  }
+}
