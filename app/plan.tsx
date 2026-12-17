@@ -6,6 +6,7 @@ import { Alert, Keyboard, Platform, Pressable, Text, View } from 'react-native'
 import { config } from '../src/auth'
 import { address, type Estimate, type Place } from '../src/contracts'
 import { locationLabel, type Location as Spot, type Review, type Route } from '../src/rides'
+import { payBooking } from '../src/payments'
 import { open, site, useOperation, useSession } from '../src/session'
 import { track } from '../src/telemetry'
 import { colors, radius, type } from '../src/theme'
@@ -74,6 +75,8 @@ export default function Plan() {
     title: string
     message: string
     link?: { label: string; url: string } | null
+    /** A booked ride whose payment the rider finishes in the app. */
+    bookingId?: string | null
   }>()
   const { busy, run } = useOperation()
   const set = (slot: Slot, value: Spot) => setSpots((s) => ({ ...s, [slot]: value }))
@@ -176,8 +179,9 @@ export default function Plan() {
                 : ride.next_step === 'finish_payment'
                   ? {
                       title: 'Payment needed',
-                      message: 'Finish payment on Meter to keep this ride.',
+                      message: 'Pay for this ride to keep it.',
                       link: ride.action_link,
+                      bookingId: ride.booking_id,
                     }
                   : {
                       title: config ? 'Ride requested' : 'Preview ride added',
@@ -210,6 +214,28 @@ export default function Plan() {
     )
   }
 
+  function pay() {
+    const pending = outcome
+    if (!pending?.bookingId) return
+    void run(
+      'payment_finished',
+      async () => {
+        const result = await payBooking(pending.bookingId!)
+        if (result === 'canceled') return false
+        if (result === 'web') {
+          if (!pending.link) throw Error('No payment page')
+          await open(pending.link.url)
+          return
+        }
+        finish({
+          title: 'Ride requested',
+          message: fleet.name + ' has your request. Follow it in Activity.',
+        })
+      },
+      'Payment didn’t go through. Try again, or open the ride in Activity.',
+    )
+  }
+
   const title = outcome
     ? 'Request status'
     : review
@@ -229,11 +255,15 @@ export default function Plan() {
           header
           footer={
             <>
-              {outcome.link && (
-                <Button label={outcome.link.label} onPress={() => void open(outcome.link!.url)} />
+              {config && outcome.bookingId ? (
+                <Button busy={busy} busyLabel="Opening payment…" label="Pay for ride" onPress={pay} />
+              ) : (
+                outcome.link && (
+                  <Button label={outcome.link.label} onPress={() => void open(outcome.link!.url)} />
+                )
               )}
               <Button
-                variant={outcome.link ? 'tertiary' : 'primary'}
+                variant={outcome.link || outcome.bookingId ? 'tertiary' : 'primary'}
                 label={quote ? 'Go to account' : 'View activity'}
                 onPress={() => router.dismissTo(quote ? '/account' : '/activity')}
               />
