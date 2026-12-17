@@ -56,6 +56,8 @@ This is an English-language starter. Automated trusted-contact sharing, earned r
 
 [marketing/](marketing/README.md) draws seven branded App Store slides from a fleet file (name, color, logo, city, cars and a driver's first name) in five languages, with a studio to try a brand in the browser.
 
+`npm run store -- rider_pk_…` builds the whole App Store listing from Meter's store kit for the fleet: the screenshots, the name, subtitle, description and keywords in every store language, and the Google Play listing files. It shows what would change in App Store Connect and writes only with `--upload`. See [Store listing from Meter](marketing/README.md#store-listing-from-meter).
+
 ## Development
 
 Screens follow the [design rules](docs/design.md): every screen renders `Screen`, and its one primary button sits in the footer above the keyboard. `npm test` checks these rules.
