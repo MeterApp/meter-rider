@@ -4,8 +4,8 @@ import * as Location from 'expo-location'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Keyboard, Platform, Pressable, Text, View } from 'react-native'
 import { config } from '../src/auth'
-import { address, type Estimate, type Place } from '../src/contracts'
-import { locationLabel, type Location as Spot, type Review, type Route } from '../src/rides'
+import { address, money, type Estimate, type Place, type Savings } from '../src/contracts'
+import { locationLabel, Refusal, type Location as Spot, type Picks, type Review, type Route } from '../src/rides'
 import { payBooking } from '../src/payments'
 import { open, site, useOperation, useSession } from '../src/session'
 import { track } from '../src/telemetry'
@@ -21,6 +21,7 @@ import {
   Row,
   Screen,
   Section,
+  Toggle,
   useTheme,
 } from '../src/ui'
 
@@ -70,6 +71,10 @@ export default function Plan() {
   const [metered, setMetered] = useState(false)
   const [choices, setChoices] = useState<{ estimate: Estimate; route: Route }>()
   const [chosen, choose] = useState<string>()
+  // Wallet savings to use: omitted keys take the best; null turns one off.
+  const [picks, setPicks] = useState<Picks>({})
+  // Whether the rider's credit pays for rides unless they switch it off here.
+  const [creditOn, setCreditOn] = useState(true)
   const [review, setReview] = useState<Review>()
   const [outcome, finish] = useState<{
     title: string
@@ -128,7 +133,11 @@ export default function Plan() {
     void run(
       'prices_loaded',
       async () => {
-        const estimate = await api.prices(route)
+        const [estimate, wallet] = await Promise.all([
+          api.prices(route, quote ? undefined : picks),
+          quote ? null : api.wallet().catch(() => null),
+        ])
+        if (wallet) setCreditOn(wallet.use_credit_on_rides)
         setChoices({ route, estimate })
         const first =
           estimate.options.find((o) => o.recommended && o.bookable_here) ??
@@ -137,6 +146,16 @@ export default function Plan() {
         choose(first?.ride_option_id)
       },
       'Check your addresses, pickup time and service area. If this continues, sign in again or contact the fleet.',
+    )
+  }
+  /** Prices the same route again with different savings. */
+  function reprice(next: Picks) {
+    if (!choices) return
+    setPicks(next)
+    void run(
+      'prices_loaded',
+      async () => setChoices({ route: choices.route, estimate: await api.prices(choices.route, next) }),
+      'Couldn’t update your savings. Try again.',
     )
   }
   function prepare() {
@@ -151,9 +170,17 @@ export default function Plan() {
               ride_option_id: chosen,
               notes: notes.trim() || undefined,
               promo_code: promo.trim() || undefined,
+              savings: option?.savings ? picks : undefined,
             },
             quote,
-          ),
+          ).catch((error: unknown) => {
+            // Meter's checkout page can't take wallet savings yet.
+            if (error instanceof Refusal && /savings/i.test(error.message))
+              throw new Refusal(
+                'Savings can’t be used for this ride yet. Turn off credit, offers and vouchers to book it.',
+              )
+            throw error
+          }),
         )
       },
       'Check the route and time. Some prepaid rides do not support promo codes here. No request was sent to dispatch.',
@@ -340,6 +367,9 @@ export default function Plan() {
             {!!review.args.notes && <Detail label="Driver note" value={String(review.args.notes)} />}
             {!!review.args.promo_code && <Detail label="Promo code" value={String(review.args.promo_code)} />}
           </Card>
+          {trip && 'savings' in trip && trip.savings && trip.savings.total_savings_minor > 0 && (
+            <SavingsCard savings={trip.savings} />
+          )}
           {notesShown.map((n, i) => (
             <Message key={i}>{n.text}</Message>
           ))}
@@ -406,7 +436,21 @@ export default function Plan() {
                           .join(' · ')}
                       </Text>
                     </View>
-                    <Text style={[type.headline, { color: colors.label, fontWeight: '700' }]}>{o.price.display}</Text>
+                    {o.savings && o.savings.total_savings_minor > 0 ? (
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <Text style={[type.headline, { color: colors.label, fontWeight: '700' }]}>
+                          {money(o.savings.amount_charged_minor, o.savings.currency)}
+                        </Text>
+                        <Text
+                          accessibilityLabel={'was ' + o.price.display}
+                          style={[type.footnote, { color: colors.secondary, textDecorationLine: 'line-through' }]}
+                        >
+                          {o.price.display}
+                        </Text>
+                      </View>
+                    ) : (
+                      <Text style={[type.headline, { color: colors.label, fontWeight: '700' }]}>{o.price.display}</Text>
+                    )}
                   </Pressable>
                 )
               })}
@@ -415,10 +459,13 @@ export default function Plan() {
               )}
             </View>
           </Section>
+          {option?.savings && (
+            <SavingsChoices savings={option.savings} picks={picks} credit={creditOn} onChange={busy ? undefined : reprice} />
+          )}
           <Section title={quote ? 'Message to the fleet' : 'Trip details'}>
             <Card>
               <Field label={quote ? 'Special request' : 'Note for driver'} placeholder={quote ? 'Special request' : 'Note for driver'} value={notes} onChangeText={setNotes} maxLength={500} />
-              {!quote && config ? (
+              {!quote && config && !option?.savings ? (
                 <Field label="Promo code" placeholder="Promo code" value={promo} onChangeText={setPromo} maxLength={64} autoCapitalize="characters" autoCorrect={false} />
               ) : null}
             </Card>
@@ -596,5 +643,80 @@ function Stepper({ count, onChange }: { count: number; onChange: (n: number) => 
         <Icon name={{ ios: 'plus', android: 'add' }} size={14} />
       </Pressable>
     </View>
+  )
+}
+
+/** What comes off the fare, in the order Meter applies it, and what's left to pay. */
+function SavingsCard({ savings }: { savings: Savings }) {
+  return (
+    <Card>
+      {savings.lines.map((line) => (
+        <Row key={line.kind + (line.id ?? '')} title={line.label} trailing={'−' + money(line.amount_minor, savings.currency)} />
+      ))}
+      <Row title="You pay" trailing={money(savings.amount_charged_minor, savings.currency)} />
+    </Card>
+  )
+}
+
+/** Savings on the chosen ride: a switch for each kind, then what's left to pay. */
+function SavingsChoices({
+  savings,
+  picks,
+  credit,
+  onChange,
+}: {
+  savings: Savings
+  picks: Picks
+  /** The rider's saved choice for credit, used until they flip the switch here. */
+  credit: boolean
+  onChange?: (next: Picks) => void
+}) {
+  const set = (next: Picks) => onChange?.({ ...picks, ...next })
+  const off = (kind: string) => {
+    const line = savings.lines.find((l) => l.kind === kind)
+    if (!line) return null
+    const amount = '−' + money(line.amount_minor, savings.currency)
+    return kind === 'credit'
+      ? amount + ' of ' + money(savings.credit_available_minor, savings.currency)
+      : line.label + ' · ' + amount
+  }
+  const paid = savings.amount_charged_minor === 0
+  const vouchers = savings.vouchers_available > 0 || picks.voucher_id === null
+  const offers = savings.offers_available > 0 || picks.offer_id === null
+  const hasCredit = savings.credit_available_minor > 0
+  if (!vouchers && !offers && !hasCredit) return null
+  return (
+    <Section title="Savings" footer="Vouchers pay first, then one offer, then your fleet credit.">
+      <Card>
+        {vouchers && (
+          <Toggle
+            title="Use a voucher"
+            subtitle={off('voucher') ?? (picks.voucher_id === null ? 'Paying yourself' : 'None for this ride')}
+            value={picks.voucher_id !== null}
+            disabled={!onChange}
+            onChange={(on) => set({ voucher_id: on ? undefined : null })}
+          />
+        )}
+        {offers && (
+          <Toggle
+            title="Use an offer"
+            subtitle={off('offer') ?? (picks.offer_id === null ? 'Not using an offer' : paid ? 'Not needed for this ride' : 'None for this ride')}
+            value={picks.offer_id !== null}
+            disabled={!onChange}
+            onChange={(on) => set({ offer_id: on ? undefined : null })}
+          />
+        )}
+        {hasCredit && (
+          <Toggle
+            title="Use fleet credit"
+            subtitle={off('credit') ?? money(savings.credit_available_minor, savings.currency) + ' available'}
+            value={picks.use_credit ?? credit}
+            disabled={!onChange}
+            onChange={(on) => set({ use_credit: on })}
+          />
+        )}
+        <Row title="You pay" trailing={money(savings.amount_charged_minor, savings.currency)} />
+      </Card>
+    </Section>
   )
 }

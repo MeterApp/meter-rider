@@ -1,4 +1,4 @@
-import type { Booking } from './contracts.ts'
+import type { Booking, Offer, Savings, Voucher, Wallet } from './contracts.ts'
 import type { Fleet } from './fleet.ts'
 export const sample: Fleet = {
   id: 'preview',
@@ -15,9 +15,241 @@ export const sample: Fleet = {
   })),
 }
 
+const day = 86400000
+const later = (days: number) => new Date(Date.now() + days * day).toISOString()
+const usd = (minor: number) => '$' + (minor / 100).toFixed(2)
+const percent = (percentage: number, max: number) => ({
+  type: 'percentage',
+  percentage,
+  amount_minor: null,
+  max_minor: max,
+  currency: 'USD',
+})
+
+/** A sample wallet: fleet credit, two offers and an airport voucher. */
+function sampleWallet() {
+  const wallet: Wallet = {
+    fleet_id: sample.id,
+    currency: 'USD',
+    balance: { promo_minor: 500, credit_minor: 1046, total_minor: 1546 },
+    expiring: [{ amount_minor: 500, expires_at: later(15) }],
+    use_credit_on_rides: true,
+    offers: [
+      {
+        offer_id: '7d1f0c2e-0000-4000-8000-000000000001',
+        code: 'SPRING35',
+        label: '35% off any ride',
+        source: 'code',
+        discount: percent(35, 900),
+        min_fare_minor: null,
+        new_riders_only: false,
+        uses_left: 2,
+        expires_at: later(15),
+      },
+      {
+        offer_id: '7d1f0c2e-0000-4000-8000-000000000002',
+        code: null,
+        label: '50% off 2 rides',
+        source: 'referral_reward',
+        discount: percent(50, 1000),
+        min_fare_minor: null,
+        new_riders_only: false,
+        uses_left: 2,
+        expires_at: later(30),
+      },
+    ],
+    vouchers: [
+      {
+        voucher_id: '7d1f0c2e-0000-4000-8000-000000000003',
+        organization_name: 'Acme Inc.',
+        rides_left: 3,
+        max_per_ride_minor: 4000,
+        currency: 'USD',
+        expires_at: later(90),
+        rules: {
+          areas: [{ label: 'Newark airport' }, { label: 'JFK airport' }],
+          area_match: 'pickup_or_dropoff',
+          schedule: {
+            timezone: 'America/New_York',
+            windows: [{ days: [1, 2, 3, 4, 5], start: '05:00', end: '22:00' }],
+          },
+        },
+      },
+    ],
+    activity: [
+      { id: 'a1', at: later(-3), type: 'spent', credit_kind: 'credit', amount_minor: -1240, rides: null, currency: 'USD', reason: 'refund' },
+      { id: 'a2', at: later(-8), type: 'issued', credit_kind: 'promo', amount_minor: 500, rides: null, currency: 'USD', reason: 'support' },
+      { id: 'a3', at: later(-9), type: 'issued', credit_kind: 'voucher', amount_minor: null, rides: 5, currency: null, reason: 'voucher_code' },
+      { id: 'a4', at: later(-15), type: 'refunded', credit_kind: 'credit', amount_minor: 786, rides: null, currency: 'USD', reason: 'refund' },
+    ],
+  }
+  const codes: Record<string, { kind: string; offer?: Offer; voucher?: Voucher } | string> = {
+    WEEKEND5: {
+      kind: 'offer',
+      offer: {
+        offer_id: '7d1f0c2e-0000-4000-8000-000000000004',
+        code: 'WEEKEND5',
+        label: '$5 off weekend rides',
+        source: 'code',
+        discount: { type: 'fixed', percentage: null, amount_minor: 500, max_minor: null, currency: 'USD' },
+        min_fare_minor: 1500,
+        new_riders_only: false,
+        uses_left: 1,
+        expires_at: later(60),
+      },
+    },
+    'HOTEL-GUEST': {
+      kind: 'voucher',
+      voucher: {
+        voucher_id: '7d1f0c2e-0000-4000-8000-000000000005',
+        organization_name: 'Harbor Hotel',
+        rides_left: 2,
+        max_per_ride_minor: 3000,
+        currency: 'USD',
+        expires_at: later(7),
+        rules: { areas: [], area_match: 'pickup_or_dropoff', schedule: null },
+      },
+    },
+    OLDCODE: 'This code ended on Nov 30. Codes can’t be used after they end.',
+  }
+  /** Savings on one fare, in the order Meter applies them. */
+  function apply(fare: number, airport: boolean, picks: Record<string, unknown>): Savings {
+    const lines: Savings['lines'] = []
+    let left = fare
+    const voucher =
+      picks.voucher_id === null
+        ? undefined
+        : wallet.vouchers.find(
+            (v) =>
+              v.rides_left > 0 &&
+              (picks.voucher_id === undefined || picks.voucher_id === v.voucher_id) &&
+              (v.rules.areas.length === 0 || airport),
+          )
+    if (voucher) {
+      const amount = Math.min(left, voucher.max_per_ride_minor)
+      lines.push({ kind: 'voucher', id: voucher.voucher_id, label: 'Paid by ' + voucher.organization_name, amount_minor: amount })
+      left -= amount
+    }
+    const off = (o: Offer) =>
+      o.min_fare_minor && left < o.min_fare_minor
+        ? 0
+        : Math.min(
+            left,
+            o.discount.type === 'fixed'
+              ? (o.discount.amount_minor ?? 0)
+              : Math.min(
+                  Math.round((left * (o.discount.percentage ?? 0)) / 100),
+                  o.discount.max_minor ?? Infinity,
+                ),
+          )
+    const usable = wallet.offers.filter((o) => o.uses_left !== 0)
+    const offer =
+      picks.offer_id === null || left === 0
+        ? undefined
+        : picks.offer_id
+          ? usable.find((o) => o.offer_id === picks.offer_id)
+          : [...usable].sort((a, b) => off(b) - off(a))[0]
+    if (offer && off(offer) > 0) {
+      const amount = off(offer)
+      lines.push({ kind: 'offer', id: offer.offer_id, label: offer.label, amount_minor: amount })
+      left -= amount
+    }
+    const credit = picks.use_credit ?? wallet.use_credit_on_rides
+    if (credit && left > 0 && wallet.balance.total_minor > 0) {
+      const amount = Math.min(left, wallet.balance.total_minor)
+      lines.push({ kind: 'credit', id: null, label: 'Fleet credit', amount_minor: amount })
+      left -= amount
+    }
+    return {
+      currency: 'USD',
+      lines,
+      total_savings_minor: fare - left,
+      amount_charged_minor: left,
+      offers_available: usable.length,
+      vouchers_available: wallet.vouchers.filter((v) => v.rides_left > 0).length,
+      credit_available_minor: wallet.balance.total_minor,
+    }
+  }
+  /** Spends a booked ride's savings, as Meter does at booking. */
+  function spend(savings: Savings) {
+    for (const line of savings.lines) {
+      if (line.kind === 'voucher') {
+        const v = wallet.vouchers.find((x) => x.voucher_id === line.id)
+        if (v) v.rides_left -= 1
+      } else if (line.kind === 'offer') {
+        const o = wallet.offers.find((x) => x.offer_id === line.id)
+        if (o?.uses_left) o.uses_left -= 1
+        wallet.offers = wallet.offers.filter((x) => x.uses_left !== 0)
+      } else {
+        const promo = Math.min(wallet.balance.promo_minor, line.amount_minor)
+        wallet.balance.promo_minor -= promo
+        wallet.balance.credit_minor -= line.amount_minor - promo
+        wallet.balance.total_minor -= line.amount_minor
+        wallet.activity.unshift({
+          id: 'a' + Date.now(),
+          at: new Date().toISOString(),
+          type: 'spent',
+          credit_kind: promo ? 'promo' : 'credit',
+          amount_minor: -line.amount_minor,
+          rides: null,
+          currency: 'USD',
+          reason: 'promo',
+        })
+      }
+    }
+    if (!wallet.balance.promo_minor) wallet.expiring = []
+  }
+  function redeem(raw: string, commit: boolean) {
+    const code = raw.trim().toUpperCase()
+    if (code === 'FRIEND8K2M')
+      return { kind: 'referral', code, offer: null, voucher: null, referral: referralTerms }
+    const found = codes[code]
+    if (!found) throw new Error('We couldn’t find that code. Check the spelling and try again.')
+    if (typeof found === 'string') throw new Error(found)
+    if (commit) {
+      const { offer, voucher } = found
+      if (offer && !wallet.offers.some((o) => o.offer_id === offer.offer_id)) wallet.offers.push(offer)
+      if (voucher && !wallet.vouchers.some((v) => v.voucher_id === voucher.voucher_id))
+        wallet.vouchers.push(voucher)
+    }
+    return { kind: found.kind, code, offer: found.offer ?? null, voucher: found.voucher ?? null, referral: null }
+  }
+  return { wallet, apply, spend, redeem }
+}
+const referralTerms = { discount_percentage: 50, max_discount_minor: 1000, currency: 'USD', rides: 2, expiry_days: 30 }
+const sampleReferral = {
+  fleet_id: sample.id,
+  program_on: true,
+  code: 'ALEX8K2M',
+  link: 'https://www.meterapp.co/preview?referral=ALEX8K2M',
+  terms: referralTerms,
+  rewards_this_year: 1,
+  yearly_reward_limit: 10,
+  invites: [
+    { status: 'rewarded', blocked_reason: null, signed_up_at: later(-12), first_ride_at: later(-7), rewarded_at: later(-7) },
+    { status: 'signed_up', blocked_reason: null, signed_up_at: later(-4), first_ride_at: null, rewarded_at: null },
+    { status: 'blocked', blocked_reason: 'shared_card', signed_up_at: later(-20), first_ride_at: later(-18), rewarded_at: null },
+  ],
+  referred_by: null,
+}
+const tools = [
+  'search_places',
+  'estimate_ride',
+  'request_ride',
+  'request_quote',
+  'list_bookings',
+  'get_ride_status',
+  'cancel_booking',
+  'get_wallet',
+  'redeem_code',
+  'set_wallet_preferences',
+  'get_referral',
+]
+
 // Keep sample data local. This transport cannot reach a dispatcher.
 export function previewTransport(): typeof fetch {
   const bookings: Booking[] = []
+  const money = sampleWallet()
   const place = (value: string | { address?: string; name?: string } = '') =>
     typeof value === 'string'
       ? { address: value, name: null }
@@ -49,11 +281,18 @@ export function previewTransport(): typeof fetch {
       summary: 'No cancellation fee in preview.',
     },
   }))
+  const reply = (id: unknown, result: unknown) =>
+    new Response(JSON.stringify({ jsonrpc: '2.0', id, result }), {
+      headers: { 'Content-Type': 'application/json' },
+    })
   return async (_, init) => {
+    const body = JSON.parse(String(init?.body))
+    if (body.method === 'tools/list')
+      return reply(body.id, { tools: tools.map((name) => ({ name, inputSchema: { type: 'object' } })) })
     const {
       id,
       params: { name, arguments: a },
-    } = JSON.parse(String(init?.body))
+    } = body
     const pickup = place(a.pickup),
       dropoff = place(a.dropoff)
     const option = options.find((o) => o.ride_option_id === a.ride_option_id) ?? options[0]!
@@ -117,11 +356,38 @@ export function previewTransport(): typeof fetch {
         fleet_id: sample.id,
         pickup,
         dropoff,
-        options: options.filter((o) => o.capacity >= a.passengers),
+        options: options
+          .filter((o) => o.capacity >= a.passengers)
+          .map((o) =>
+            a.savings
+              ? { ...o, savings: money.apply(o.price.amount_minor, toAirport(pickup, dropoff), a.savings) }
+              : o,
+          ),
       }
+    else if (name === 'get_wallet') data = money.wallet
+    else if (name === 'get_referral') data = sampleReferral
+    else if (name === 'set_wallet_preferences') {
+      if (!a.dry_run) money.wallet.use_credit_on_rides = a.use_credit_on_rides
+      data = {
+        ...envelope,
+        changes: [{ field: 'use_credit_on_rides', from: !a.use_credit_on_rides, to: a.use_credit_on_rides }],
+        wallet_preferences: { fleet_id: sample.id, use_credit_on_rides: a.use_credit_on_rides },
+      }
+    } else if (name === 'redeem_code') {
+      try {
+        data = { ...envelope, changes: [], redemption: money.redeem(a.code, !a.dry_run) }
+      } catch (error) {
+        return reply(id, { isError: true, content: [{ type: 'text', text: (error as Error).message }] })
+      }
+    }
     else if (name === 'request_ride' || name === 'request_quote') {
       const quote = name === 'request_quote'
-      const trip = { fleet_id: sample.id, pickup, dropoff, price: option.price, action_link: null }
+      const savings =
+        !quote && a.savings
+          ? money.apply(option.price.amount_minor, toAirport(pickup, dropoff), a.savings)
+          : undefined
+      if (savings && !a.dry_run) money.spend(savings)
+      const trip = { fleet_id: sample.id, pickup, dropoff, price: option.price, action_link: null, ...(savings ? { savings } : {}) }
       const booking_id = a.dry_run ? null : 'preview-' + bookings.length
       if (booking_id && !quote)
         bookings.unshift({
@@ -148,6 +414,7 @@ export function previewTransport(): typeof fetch {
           ride_option: option.name,
           passengers: a.passengers,
           price: option.price.display,
+          ...(savings?.total_savings_minor ? { amount_charged: usd(savings.amount_charged_minor) } : {}),
           payment: 'Preview only',
         }).map(([field, to]) => ({ field, from: null, to })),
         ...(quote
@@ -155,9 +422,10 @@ export function previewTransport(): typeof fetch {
           : { ride_request: { ...trip, booking_id, next_step: a.dry_run ? 'confirm' : 'track' } }),
       }
     } else throw Error('Unknown sample action')
-    return new Response(
-      JSON.stringify({ jsonrpc: '2.0', id, result: { structuredContent: data, content: [] } }),
-      { headers: { 'Content-Type': 'application/json' } },
-    )
+    return reply(id, { structuredContent: data, content: [] })
   }
+}
+
+function toAirport(...places: { address: string; name: string | null }[]) {
+  return places.some((p) => /airport|jfk|newark|ewr|lga/i.test(p.address + ' ' + (p.name ?? '')))
 }

@@ -20,6 +20,7 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  Switch,
   StyleSheet,
   Text,
   TextInput,
@@ -260,6 +261,46 @@ export function Row({
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       {content}
+    </Pressable>
+  )
+}
+
+/** A row with an on/off switch. The whole row is the control. */
+export function Toggle({
+  title,
+  subtitle,
+  value,
+  onChange,
+  disabled,
+}: {
+  title: string
+  subtitle?: string | null
+  value: boolean
+  onChange: (value: boolean) => void
+  disabled?: boolean
+}) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={title}
+      accessibilityHint={subtitle ?? undefined}
+      accessibilityState={{ checked: value, disabled: !!disabled }}
+      disabled={disabled}
+      onPress={() => onChange(!value)}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[type.body, styles.label]}>{title}</Text>
+        {!!subtitle && <Text style={[type.subhead, styles.secondary]}>{subtitle}</Text>}
+      </View>
+      <Switch
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
+        value={value}
+        disabled={disabled}
+        onValueChange={onChange}
+        trackColor={{ true: colors.success, false: colors.raised }}
+      />
     </Pressable>
   )
 }

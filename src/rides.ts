@@ -7,6 +7,10 @@ import {
   quote as quoteRequestWriteSchema,
   cancel as bookingCancellationWriteSchema,
   places as placeSearchSchema,
+  wallet as walletSchema,
+  referral as referralSchema,
+  redemption as redemptionSchema,
+  preferences as preferencesSchema,
   type Place,
 } from './contracts.ts'
 import { resource } from './fleet.ts'
@@ -34,8 +38,20 @@ export type Route = {
   stops?: Location[]
   service_type?: 'POINT_TO_POINT' | 'METERED'
 }
-export type Action = 'request_ride' | 'request_quote' | 'cancel_booking'
-export type Args = Route & { ride_option_id: string; notes?: string; promo_code?: string }
+export type Action =
+  | 'request_ride'
+  | 'request_quote'
+  | 'cancel_booking'
+  | 'redeem_code'
+  | 'set_wallet_preferences'
+/** Which wallet savings a ride uses. Omit a key for the best one; null for none. */
+export type Picks = { offer_id?: string | null; voucher_id?: string | null; use_credit?: boolean }
+export type Args = Route & {
+  ride_option_id: string
+  notes?: string
+  promo_code?: string
+  savings?: Picks
+}
 const schema = {
   search_places: placeSearchSchema,
   estimate_ride: rideEstimateSchema,
@@ -44,6 +60,10 @@ const schema = {
   list_bookings: bookingPageSchema,
   get_ride_status: rideStatusSchema,
   cancel_booking: bookingCancellationWriteSchema,
+  get_wallet: walletSchema,
+  get_referral: referralSchema,
+  redeem_code: redemptionSchema,
+  set_wallet_preferences: preferencesSchema,
 }
 type Output<K extends keyof typeof schema> = ReturnType<(typeof schema)[K]['parse']>
 export type Review = { action: Action; args: Record<string, unknown>; preview: Output<Action> }
@@ -93,6 +113,19 @@ export function rider(
     }
     return schema[name].parse(result.structuredContent) as Output<K>
   }
+  // Older Meter servers refuse arguments they don't know, so wallet savings are
+  // sent only when the server lists the wallet tools.
+  let listed: Promise<Set<string>> | undefined
+  function has(tool: string) {
+    listed ??= client()
+      .then((c) => c.listTools())
+      .then((tools) => new Set(tools.map((t) => t.name)))
+      .catch((error) => {
+        listed = undefined
+        throw error
+      })
+    return listed.then((names) => names.has(tool))
+  }
   const reviews = new WeakSet<Review>()
   async function preview(action: Action, args: Record<string, unknown>) {
     const response = await call(action, { ...args, dry_run: true })
@@ -106,7 +139,7 @@ export function rider(
     reviews.add(review)
     return review
   }
-  return {
+  const api = {
     /** Address suggestions through Meter's rider API; the app ships no maps key.
      * Empty when the server refuses or rate-limits, so typing still works. */
     async places(query: string): Promise<Place[]> {
@@ -123,12 +156,33 @@ export function rider(
         return []
       }
     },
-    async supportsQuotes() {
-      const tools = await (await client()).listTools()
-      return tools.some((tool) => tool.name === 'request_quote')
+    supportsQuotes: () => has('request_quote'),
+    /** Credit, offers and vouchers with this fleet, or null when the server has no wallet yet. */
+    async wallet() {
+      if (!(await has('get_wallet'))) return null
+      const result = await call('get_wallet', { fleet_id: fleetId })
+      if (result.fleet_id !== fleetId) throw Error('Unexpected fleet')
+      return result
     },
-    async prices(route: Route) {
-      const result = await call('estimate_ride', { ...routeArgs(route), fleet_id: fleetId })
+    async referral() {
+      if (!(await has('get_referral'))) return null
+      const result = await call('get_referral', { fleet_id: fleetId })
+      if (result.fleet_id !== fleetId) throw Error('Unexpected fleet')
+      return result
+    },
+    /** Previews adding an offer, voucher or friend's code; confirm() adds it. */
+    redeem(code: string) {
+      return preview('redeem_code', { fleet_id: fleetId, code: code.trim() })
+    },
+    async useCredit(on: boolean) {
+      await api.confirm(
+        await preview('set_wallet_preferences', { fleet_id: fleetId, use_credit_on_rides: on }),
+      )
+    },
+    /** With picks, each option carries its savings when the server supports them. */
+    async prices(route: Route, picks?: Picks) {
+      const savings = picks && (await has('get_wallet')) ? { savings: picks } : {}
+      const result = await call('estimate_ride', { ...routeArgs(route), ...savings, fleet_id: fleetId })
       if (result.fleet_id !== fleetId) throw Error('Unexpected fleet')
       return result
     },
@@ -153,9 +207,10 @@ export function rider(
       if (!known.has(id)) throw Error('Unknown ride')
       return preview('cancel_booking', { booking_id: id })
     },
-    prepare(input: Args, quote: boolean) {
-      const { notes, promo_code, ...rest } = input
+    async prepare(input: Args, quote: boolean) {
+      const { notes, promo_code, savings: picks, ...rest } = input
       const route = routeArgs(rest)
+      const savings = !quote && picks && (await has('get_wallet')) ? { savings: picks } : {}
       return quote
         ? preview('request_quote', {
             ...route,
@@ -163,7 +218,7 @@ export function rider(
             follow_up: true,
             special_request: notes,
           })
-        : preview('request_ride', { ...route, notes, promo_code, fleet_id: fleetId })
+        : preview('request_ride', { ...route, ...savings, notes, promo_code, fleet_id: fleetId })
     },
     async confirm(review: Review) {
       if (
@@ -193,6 +248,7 @@ export function rider(
         (result.quote_request?.fleet_id !== fleetId || !result.quote_request.quote_id)
       )
         throw Error('Check quotes')
+      if ('redemption' in result && !result.redemption) throw Error('Check your wallet')
       if (
         'booking_action' in result &&
         result.booking_action?.booking_id !== review.args.booking_id
@@ -201,4 +257,5 @@ export function rider(
       return result
     },
   }
+  return api
 }
