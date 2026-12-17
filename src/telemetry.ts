@@ -19,6 +19,8 @@ type EventName =
   | 'settings'
   | 'profile_loaded'
   | 'link_opened'
+  | 'wallet_opened'
+  | 'payment_finished'
 export const enabled = !!(config && dsn)
 if (enabled) {
   Sentry.init({

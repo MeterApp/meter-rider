@@ -6,10 +6,21 @@ const {
   positionals: [input],
 } = parseArgs({
   allowPositionals: true,
-  options: { check: { type: 'boolean' }, id: { type: 'string' }, client: { type: 'string' } },
+  options: {
+    check: { type: 'boolean' },
+    id: { type: 'string' },
+    client: { type: 'string' },
+    merchant: { type: 'string' },
+  },
 })
 if (!setupKey.safeParse(input).success)
-  throw Error('Usage: npm run configure -- RIDER_APP_KEY [--check] [--id com.company.rider]')
+  throw Error(
+    'Usage: npm run configure -- RIDER_APP_KEY [--check] [--id com.company.rider] [--merchant merchant.com.company.rider]',
+  )
+if (values.merchant && !/^merchant(\.[A-Za-z0-9-]+)+$/.test(values.merchant))
+  throw Error(
+    'Use the Apple Pay merchant ID from the fleet’s Apple team, like merchant.com.company.rider',
+  )
 const fleet = await profile(input, AbortSignal.timeout(15000))
 const identifier = values.id ?? 'co.meterapp.rider.f' + fleet.id.replaceAll('-', '')
 const body = registration(fleet.name, fleet.slug, identifier)
@@ -36,7 +47,21 @@ if (!values.check) {
     if (registration.client_secret) throw Error('Expected a public client')
     clientId = registration.client_id
   }
-  const config = { fleetId: fleet.id, identifier, name: fleet.name, clientId: uuid.parse(clientId) }
+  const merchantId = values.merchant ?? (prior?.fleetId === fleet.id ? prior.merchantId : undefined)
+  const config = {
+    fleetId: fleet.id,
+    identifier,
+    name: fleet.name,
+    clientId: uuid.parse(clientId),
+    ...(merchantId ? { merchantId } : {}),
+  }
   writeFileSync('rider.json', JSON.stringify(config, null, 2) + '\n')
   console.log('Saved rider.json. Rebuild the native app before running.')
+  console.log(
+    'In-app payments: ask Meter to bind OAuth client ' +
+      config.clientId +
+      ' to this fleet. Until then riders pay on Meter’s page.',
+  )
+  if (!merchantId)
+    console.log('Apple Pay: pass --merchant with the fleet’s Apple Pay merchant ID to offer it.')
 }

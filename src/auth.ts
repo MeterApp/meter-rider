@@ -9,6 +9,7 @@ export const config = (settings?.fleetId ? settings : null) as {
   identifier: string
   clientId: string
   name: string
+  merchantId?: string
 } | null
 const discovery = {
   authorizationEndpoint: issuer + '/oauth/authorize',
