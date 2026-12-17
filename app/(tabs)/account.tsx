@@ -2,18 +2,29 @@ import { router } from 'expo-router'
 import { Alert, Share } from 'react-native'
 import { config } from '../../src/auth'
 import { origin } from '../../src/fleet'
-import { site, useSession } from '../../src/session'
+import { openWallet } from '../../src/payments'
+import { site, useOperation, useSession } from '../../src/session'
 import { Button, Card, LargeTitle, Row, Screen, Section, Tile, Tiles } from '../../src/ui'
 
 export default function Account() {
   const { fleet, logout, places, note } = useSession()
+  const { run } = useOperation()
+  function wallet() {
+    void run(
+      'wallet_opened',
+      async () => {
+        if ((await openWallet()) === 'web') site(fleet, 'profile/payment-methods')
+      },
+      'Couldn’t open your wallet. Try again.',
+    )
+  }
   return (
     <Screen>
       <LargeTitle>Account</LargeTitle>
       {config && (
         <Tiles>
           <Tile icon={{ ios: 'person.crop.circle', android: 'account_circle' }} label="Profile" onPress={() => site(fleet, 'profile')} />
-          <Tile icon={{ ios: 'creditcard', android: 'credit_card' }} label="Wallet" onPress={() => site(fleet, 'profile/payment-methods')} />
+          <Tile icon={{ ios: 'creditcard', android: 'credit_card' }} label="Wallet" onPress={wallet} />
           <Tile icon={{ ios: 'doc.text', android: 'request_quote' }} label="My quotes" onPress={() => site(fleet, 'quotes')} />
           <Tile icon={{ ios: 'questionmark.circle', android: 'help' }} label="Help" onPress={() => site(fleet, 'contact')} />
         </Tiles>

@@ -17,6 +17,7 @@
     "@expo/ui": "~58.2.0",
     "@meterapp/meter-sdk": "^2.0.1",
     "@sentry/react-native": "~8.28.1",
+    "@stripe/stripe-react-native": "0.81.0",
     "expo": "^58.1.4",
     "expo-auth-session": "~58.0.20",
     "expo-constants": "~58.0.16",

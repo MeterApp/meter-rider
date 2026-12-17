@@ -10,13 +10,30 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           clientId: z.uuid(),
           identifier: z.string().regex(/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}$/),
           name: z.string().trim().min(1),
+          // The fleet's Apple Pay merchant ID, in the fleet's own Apple team.
+          // Without it the payment sheet offers cards and Google Pay only.
+          merchantId: z
+            .string()
+            .regex(/^merchant(\.[A-Za-z0-9-]+)+$/)
+            .optional(),
         })
         .parse(JSON.parse(readFileSync('rider.json', 'utf8')))
     : null
   if (!rider && (process.env.EAS_BUILD || process.env.REQUIRE_FLEET))
     throw Error('Configure a fleet with npm run configure first.')
   const identifier = rider?.identifier ?? 'co.meterapp.rider.preview'
-  const plugins = [...(config.plugins ?? [])]
+  const plugins = [
+    ...(config.plugins ?? []),
+    [
+      '@stripe/stripe-react-native',
+      {
+        merchantIdentifier: rider?.merchantId ?? [],
+        enableGooglePay: true,
+        // CocoaPods keeps React Native's static linking; Stripe's Swift package needs dynamic frameworks.
+        disableSPM: true,
+      },
+    ] as [string, unknown],
+  ]
   if (process.env.SENTRY_PROJECT && process.env.SENTRY_ORG)
     plugins.push([
       '@sentry/react-native/expo',
