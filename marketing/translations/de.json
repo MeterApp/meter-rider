@@ -1,12 +1,12 @@
 {
   "slides": {
     "hero": {
-      "headline": "{{fleet}}, nur einen Tipp entfernt",
+      "headline": "{{fleet}}, nur einen Fingertipp entfernt",
       "sub": "Buche unsere Autos und Fahrer in Sekunden, Tag und Nacht."
     },
     "book": {
       "eyebrow": "Einfach buchen",
-      "headline": "Eine Fahrt in wenigen Tipps",
+      "headline": "Mit wenigen Fingertipps zur Fahrt",
       "sub": "Ziel eingeben, Auto wählen, fertig."
     },
     "drivers": {
@@ -21,7 +21,7 @@
     },
     "later": {
       "eyebrow": "Vorab buchen",
-      "headline": "Die Fahrt zum Frühflug heute buchen",
+      "headline": "Heute schon die Fahrt zum Frühflug buchen",
       "sub": "Datum und Uhrzeit wählen. Wir sind pünktlich da."
     },
     "activity": {
@@ -30,8 +30,8 @@
       "sub": "Anstehende Fahrten und Belege, alles beisammen."
     },
     "local": {
-      "headline": "Lokal unterstützen",
-      "sub": "Jede Fahrt unterstützt ein Unternehmen aus {{city}} und die Fahrer, die es bewegen."
+      "headline": "Lokal fahren, lokal stärken",
+      "sub": "Jede Fahrt unterstützt ein Unternehmen aus {{city}} und die Fahrer, die es am Laufen halten."
     }
   },
   "callout": {
@@ -53,19 +53,20 @@
     "work": "Arbeit",
     "edit_places": "Orte bearbeiten",
     "services": "Services",
-    "see_all": "Alle",
+    "see_all": "Alle anzeigen",
     "get_ride": "Fahrt buchen",
-    "reserve": "Vorbestellen",
-    "get_quote": "Angebot",
+    "reserve": "Für später buchen",
+    "get_quote": "Angebot anfragen",
     "call_dispatch": "Zentrale anrufen",
     "choose_ride": "Fahrt wählen",
     "your_route": "Deine Route",
     "pickup": "Abholung",
     "destination": "Ziel",
-    "seats": "{{count}} Sitze",
+    "seats": "{{count}} Sitzplätze",
+    "seats_one": "{{count}} Sitzplatz",
     "choose_option": "{{ride}} wählen",
     "plan": "Fahrt planen",
-    "current_location": "Aktueller Ort",
+    "current_location": "Aktueller Standort",
     "pickup_date": "Abholdatum",
     "pickup_time": "Abholzeit",
     "passengers": "Fahrgäste",

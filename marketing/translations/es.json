@@ -2,36 +2,36 @@
   "slides": {
     "hero": {
       "headline": "{{fleet}}, a un toque",
-      "sub": "Reserva nuestros autos y conductores en segundos, de día o de noche."
+      "sub": "Reserva nuestros vehículos y conductores en segundos, de día o de noche."
     },
     "book": {
       "eyebrow": "Reserva fácil",
       "headline": "Pide un viaje en pocos toques",
-      "sub": "Di a dónde vas, elige un auto y listo."
+      "sub": "Di a dónde vas, elige tu vehículo y listo."
     },
     "drivers": {
       "eyebrow": "Nuestros conductores",
-      "headline": "Viaja con los mejores conductores de {{city}}",
+      "headline": "Los mejores conductores de {{city}}",
       "sub": "Profesionales locales que conocen cada atajo."
     },
     "fleet": {
       "eyebrow": "Nuestra flota",
-      "headline": "Un auto para cada viaje",
-      "sub": "Nuestros propios autos, limpios y listos para tu próximo viaje."
+      "headline": "Un vehículo para cada viaje",
+      "sub": "Vehículos propios, siempre limpios y listos para llevarte."
     },
     "later": {
       "eyebrow": "Reserva con tiempo",
-      "headline": "Reserva hoy el viaje al aeropuerto",
+      "headline": "¿Vuelo temprano? Reserva tu viaje hoy",
       "sub": "Elige fecha y hora. Ahí estaremos."
     },
     "activity": {
       "eyebrow": "Actividad",
       "headline": "Todos tus viajes en un lugar",
-      "sub": "Próximos viajes y recibos, todo junto."
+      "sub": "Próximos viajes y recibos, siempre a mano."
     },
     "local": {
       "headline": "Apoya lo local",
-      "sub": "Cada viaje apoya a un negocio de {{city}} y a los conductores que lo mueven."
+      "sub": "Cada viaje apoya a un negocio de {{city}} y a los conductores que lo hacen posible."
     }
   },
   "callout": {
@@ -47,22 +47,23 @@
     "tab_activity": "Actividad",
     "tab_account": "Cuenta",
     "where_to": "¿A dónde vas?",
-    "later": "Después",
+    "later": "Más tarde",
     "saved_places": "Lugares guardados",
     "home": "Casa",
     "work": "Trabajo",
-    "edit_places": "Editar lugares",
+    "edit_places": "Editar lugares guardados",
     "services": "Servicios",
     "see_all": "Ver todo",
     "get_ride": "Pedir viaje",
-    "reserve": "Reservar",
+    "reserve": "Reservar para después",
     "get_quote": "Cotizar",
     "call_dispatch": "Llamar a la central",
     "choose_ride": "Elige un viaje",
     "your_route": "Tu ruta",
-    "pickup": "Recogida",
+    "pickup": "Punto de partida",
     "destination": "Destino",
-    "seats": "{{count}} asientos",
+    "seats": "{{count}} pasajeros",
+    "seats_one": "{{count}} pasajero",
     "choose_option": "Elegir {{ride}}",
     "plan": "Planea tu viaje",
     "current_location": "Ubicación actual",
@@ -73,7 +74,7 @@
     "status_assigned": "Conductor asignado",
     "status_confirmed": "Confirmado",
     "your_driver": "Tu conductor",
-    "track": "Seguir viaje",
+    "track": "Seguir en el mapa",
     "upcoming": "Próximos",
     "past": "Anteriores",
     "completed": "Completado"

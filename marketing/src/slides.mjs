@@ -27,7 +27,7 @@ const car = (c, v) =>
     image: c.asset(v.image),
     label: v.label,
   })
-const seats = (c, n) => c.t('app.seats', { count: c.v.count(n) })
+const seats = (c, n) => c.t('app.seats', { count: c.v.count(n) }, n)
 
 export const SLIDES = [
   {

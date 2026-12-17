@@ -6,6 +6,7 @@ import { readdirSync } from 'node:fs'
 import * as app from '../src/theme.ts'
 import * as kit from '../marketing/src/color.mjs'
 import {
+  checkStrings,
   composeSlide,
   context,
   DRIVER_NAMES,
@@ -178,4 +179,30 @@ test('the studio reads ride options and cars as lines', () => {
   )
   assert.throws(() => parseVehicles('Toyota Camry'), /year/)
   assert.throws(() => parseVehicles('2022 Toyota Camry, White, , http://x'), /https/)
+})
+
+test('counts take the language plural form', () => {
+  const { fleet, asset } = loadFleet('marketing/fleets/harbor-cars.json')
+  const seats = (code, n) =>
+    context({ fleet, strings: loadStrings(code), code, asset }).t(
+      'app.seats',
+      { count: String(n) },
+      n,
+    )
+  assert.equal(seats('en', 1), '1 seat')
+  assert.equal(seats('en', 6), '6 seats')
+  assert.equal(seats('ar', 2), 'مقعدان')
+  assert.equal(seats('ar', 4), '4 مقاعد')
+  assert.equal(seats('ar', 12), '12 مقعدًا')
+  assert.equal(seats('de', 1), '1 Sitzplatz')
+  assert.equal(seats('ja', 4), '4人乗り')
+  const en = { app: { seats: '{{count}} seats' } }
+  assert.throws(
+    () => checkStrings(en, { app: { seats: 'x', seats_few: '{{n}} y' } }, 'xx'),
+    /placeholders differ in app.seats_few/,
+  )
+  assert.throws(() => checkStrings(en, { app: { seats: 'x', nope_one: 'y' } }, 'xx'), /nope_one/)
+  assert.doesNotThrow(() =>
+    checkStrings(en, { app: { seats: '{{count}} x', seats_one: 'one x' } }, 'xx'),
+  )
 })

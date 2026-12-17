@@ -74,7 +74,7 @@ export const SCREENS = {
               ? `<span class="row__icon tint">${icon('check')}</span>`
               : '<span class="row__icon row__icon--empty"></span>',
           title: esc(r.name),
-          sub: t('app.seats', { count: v.count(r.seats) }),
+          sub: t('app.seats', { count: v.count(r.seats) }, r.seats),
         }),
       )
       .join('')}
