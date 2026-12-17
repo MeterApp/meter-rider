@@ -1,6 +1,6 @@
 # Meter Rider
 
-An open-source iPhone and Android rider app for one Meter fleet. Built with Expo SDK 58, React Native, Expo UI and Expo Router native tabs and stacks. The default appearance is black and white. The connected app uses the fleet's public name, logo, color, phone number and ride options.
+An open-source iPhone and Android rider app for one Meter fleet. Built with Expo SDK 58, React Native, Expo UI and Expo Router native tabs and stacks. It looks like stock iOS dark mode, and the fleet's color is its one tint. The connected app uses the fleet's public name, logo, color, phone number and ride options.
 
 <p>
   <img width="30%" alt="Home with fleet name and ride actions" src="docs/home.png">
@@ -45,7 +45,7 @@ Launch the rebuilt app and continue with Meter. **A configured build can create 
 
 ## Included
 
-- Immediate and scheduled rides, optional stop, manual addresses, opt-in foreground pickup location, passenger count, prices, promo entry, driver notes and quote requests.
+- Immediate and scheduled rides, optional stop, address suggestions as you type, opt-in foreground pickup location, passenger count, prices, promo entry, driver notes and quote requests.
 - Review before sending a request. The fleet's settings determine payment. When prepaid checkout is required, riders finish on Meter, including card setup. A checkout link alone is a draft. Check Activity after payment. Some prepaid flows require applying promotions on Meter.
 - Activity shows the latest 50 fleet rides, including pending payments. Open a ride for status, driver details, manual refresh, available tracking, receipt and tip links, cancellation review or rebooking.
 - Saved destinations and pickup notes live on this phone until sign-out. Wallet, profile, quotes, hourly bookings and shuttle tickets use the fleet's hosted Meter pages. If the server does not advertise native quote requests, Get a quote opens the fleet’s hosted form. Browser pages can require separate sign-in. Sharing sends the public booking link without a referral reward.
@@ -53,6 +53,8 @@ Launch the rebuilt app and continue with Meter. **A configured build can create 
 This is an English-language starter. Automated trusted-contact sharing, earned referral credits, push notifications, native shuttle ticketing, live maps and store publishing are outside this release. For managed publishing, see Rider app in your Meter dashboard. Your business retains its own store accounts and approval decisions.
 
 ## Development
+
+Screens follow the [design rules](docs/design.md): every screen renders `Screen`, and its one primary button sits in the footer above the keyboard. `npm test` checks these rules.
 
 ```sh
 npm run typecheck
@@ -64,4 +66,4 @@ npx expo export --platform all
 maestro test e2e/
 ```
 
-See [security and optional telemetry](SECURITY.md), [Meter's API](https://www.meterapp.co/docs/mcp), [Expo UI](https://docs.expo.dev/versions/latest/sdk/ui/) and [AuthSession](https://docs.expo.dev/versions/latest/sdk/auth-session/). MIT covers this repository's code. Meter services, fleet trademarks and third-party SDKs retain their own terms.
+See [security, address search and optional crash reporting](SECURITY.md), [Meter's API](https://www.meterapp.co/docs/mcp), [Expo UI](https://docs.expo.dev/versions/latest/sdk/ui/) and [AuthSession](https://docs.expo.dev/versions/latest/sdk/auth-session/). MIT covers this repository's code. Meter services, fleet trademarks and third-party SDKs retain their own terms.

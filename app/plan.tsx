@@ -1,55 +1,84 @@
-import {
-  Row,
-  Spacer,
-  Button,
-  FieldGroup,
-  Host,
-  ListItem,
-  Picker,
-  RNHostView,
-  Switch,
-  Text,
-  TextInput,
-  useNativeState,
-} from '@expo/ui'
 import DateTimePicker from '@expo/ui/community/datetime-picker'
 import { router, useLocalSearchParams, Stack } from 'expo-router'
 import * as Location from 'expo-location'
-import { useState } from 'react'
-import { Alert, Platform } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { Alert, Keyboard, Platform, Pressable, Text, View } from 'react-native'
 import { config } from '../src/auth'
-import { address, type Estimate } from '../src/contracts'
-import type { Review, Route } from '../src/rides'
+import { address, type Estimate, type Place } from '../src/contracts'
+import { locationLabel, type Location as Spot, type Review, type Route } from '../src/rides'
 import { open, site, useOperation, useSession } from '../src/session'
 import { track } from '../src/telemetry'
+import { colors, radius, type } from '../src/theme'
+import {
+  Button,
+  Card,
+  Chip,
+  Detail,
+  Field,
+  Icon,
+  Message,
+  Row,
+  Screen,
+  Section,
+  useTheme,
+} from '../src/ui'
+
+type Slot = 'pickup' | 'stop' | 'dropoff'
+
+/** Suggestions for the field being typed in, after the rider pauses. */
+function useSuggestions(query: string, active: boolean) {
+  const { api } = useSession()
+  const [list, setList] = useState<Place[]>([])
+  useEffect(() => {
+    if (!active || query.trim().length < 4) return setList([])
+    let live = true
+    const timer = setTimeout(() => {
+      void api.places(query).then((places) => live && setList(places))
+    }, 600)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [api, query, active])
+  return list
+}
 
 export default function Plan() {
   const { fleet, note, api, places, current } = useSession()
+  const { accent } = useTheme()
   const { mode, saved } = useLocalSearchParams<{ mode?: string; saved?: string }>()
   const quote = mode === 'quote'
-  const pickup = useNativeState(
-    mode === 'again' && current ? address(current.pickup) : config ? '' : '25 Kent Ave, Brooklyn',
-  )
-  const destination = useNativeState(
-    mode === 'again' && current
+  const again = mode === 'again' && current
+  const [spots, setSpots] = useState<Record<Slot, Spot>>({
+    pickup: again ? address(current.pickup) : config ? '' : '25 Kent Ave, Brooklyn',
+    stop: '',
+    dropoff: again
       ? address(current.dropoff)
       : (places[Number(saved)] ?? (config ? '' : 'Newark Liberty International Airport')),
-  )
-  const stop = useNativeState('')
-  const notes = useNativeState(quote ? '' : note)
-  const promo = useNativeState('')
+  })
+  const [showStop, setShowStop] = useState(false)
+  const [focus, setFocus] = useState<Slot>()
+  const typed = focus ? spots[focus] : ''
+  const suggestions = useSuggestions(typeof typed === 'string' ? typed : '', !!focus)
+  const [notes, setNotes] = useState(quote ? '' : note)
+  const [promo, setPromo] = useState('')
   const [later, schedule] = useState(mode === 'later')
   const [when, setTime] = useState(() => new Date(Date.now() + 3600000))
   const [picker, show] = useState<'date' | 'time'>()
   const [count, setCount] = useState(1)
   const [metered, setMetered] = useState(false)
   const [choices, setChoices] = useState<{ estimate: Estimate; route: Route }>()
+  const [chosen, choose] = useState<string>()
   const [review, setReview] = useState<Review>()
   const [outcome, finish] = useState<{
     title: string
+    message: string
     link?: { label: string; url: string } | null
   }>()
   const { busy, run } = useOperation()
+  const set = (slot: Slot, value: Spot) => setSpots((s) => ({ ...s, [slot]: value }))
+  const scroll = useRef(null)
+
   function locate() {
     void run(
       'location_requested',
@@ -68,26 +97,28 @@ export default function Plan() {
             .filter(Boolean)
             .join(' ')
         if (!label) throw Error('Missing address')
-        pickup.set(label)
+        set('pickup', label)
       },
       'Couldn’t find your address. Enter it manually.',
     )
   }
   function prices() {
-    const from = pickup.get().trim(),
-      to = destination.get().trim(),
-      via = stop.get().trim()
+    const text = (s: Spot) => locationLabel(s).trim()
+    const from = text(spots.pickup),
+      to = text(spots.dropoff),
+      via = text(spots.stop)
     if (from.length < 3 || to.length < 3 || from === to || (via && via.length < 3))
       return Alert.alert(
         'Check your route',
         'Enter distinct pickup and destination addresses, including the city.',
       )
     if (later && when.getTime() <= Date.now()) return Alert.alert('Choose a future pickup time')
+    setFocus(undefined)
     const route: Route = {
-      pickup: from,
-      dropoff: to,
+      pickup: spots.pickup,
+      dropoff: spots.dropoff,
       passengers: count,
-      stops: via ? [via] : undefined,
+      stops: via ? [spots.stop] : undefined,
       pickup_time: later ? when.toISOString() : undefined,
       service_type: metered ? 'METERED' : undefined,
     }
@@ -96,25 +127,31 @@ export default function Plan() {
       async () => {
         const estimate = await api.prices(route)
         setChoices({ route, estimate })
+        const first =
+          estimate.options.find((o) => o.recommended && o.bookable_here) ??
+          estimate.options.find((o) => o.bookable_here) ??
+          estimate.options[0]
+        choose(first?.ride_option_id)
       },
       'Check your addresses, pickup time and service area. If this continues, sign in again or contact the fleet.',
     )
   }
-  function prepare(id: string) {
-    if (!choices) return
+  function prepare() {
+    if (!choices || !chosen) return
     void run(
       'review_opened',
       async () => {
-        const preview = await api.prepare(
-          {
-            ...choices.route,
-            ride_option_id: id,
-            notes: notes.get().trim() || undefined,
-            promo_code: promo.get().trim() || undefined,
-          },
-          quote,
+        setReview(
+          await api.prepare(
+            {
+              ...choices.route,
+              ride_option_id: chosen,
+              notes: notes.trim() || undefined,
+              promo_code: promo.trim() || undefined,
+            },
+            quote,
+          ),
         )
-        setReview(preview)
       },
       'Check the route and time. Some prepaid rides do not support promo codes here. No request was sent to dispatch.',
     )
@@ -129,14 +166,27 @@ export default function Plan() {
           if ('ride_request' in result && result.ride_request) {
             const ride = result.ride_request
             const checkout = ride.next_step === 'send_checkout_link'
-            const title = checkout
-              ? 'Finish checkout to book your ride'
-              : ride.next_step === 'finish_payment'
-                ? 'Payment required for your ride'
-                : config
-                  ? 'Ride requested'
-                  : 'Preview ride added to Activity'
-            finish({ title, link: ride.action_link })
+            finish(
+              checkout
+                ? {
+                    title: 'Finish checkout',
+                    message: 'Your ride is booked once you confirm and pay on Meter’s secure page.',
+                    link: ride.action_link,
+                  }
+                : ride.next_step === 'finish_payment'
+                  ? {
+                      title: 'Payment needed',
+                      message: 'Finish payment on Meter to keep this ride.',
+                      link: ride.action_link,
+                    }
+                  : {
+                      title: config ? 'Ride requested' : 'Preview ride added',
+                      message: config
+                        ? fleet.name + ' has your request. Follow it in Activity.'
+                        : 'Open Activity to see the sample ride.',
+                      link: ride.action_link,
+                    },
+            )
             if (checkout && ride.action_link) {
               track('checkout_opened')
               await open(ride.action_link.url)
@@ -144,265 +194,377 @@ export default function Plan() {
           } else if ('quote_request' in result && result.quote_request) {
             finish({
               title: config ? 'Quote requested' : 'Preview quote complete',
+              message: fleet.name + ' will reply with a price.',
               link: result.quote_request.action_link,
             })
           } else throw Error('Check activity')
         } catch (error) {
-          finish({ title: 'Check ' + (quote ? 'My quotes' : 'Activity') + ' before trying again.' })
+          finish({
+            title: 'Check before trying again',
+            message: 'We couldn’t confirm the result. Open ' + (quote ? 'My quotes' : 'Activity') + ' first.',
+          })
           throw error
         }
       },
       'We couldn’t verify the result. Check your account before making another request.',
     )
   }
+
+  const title = outcome
+    ? 'Request status'
+    : review
+      ? 'Review'
+      : choices
+        ? 'Choose a ride'
+        : quote
+          ? 'Get a quote'
+          : 'Plan your ride'
+  const option = choices?.estimate.options.find((o) => o.ride_option_id === chosen)
+
+  if (outcome)
+    return (
+      <>
+        <Stack.Screen options={{ title, headerBackVisible: false, gestureEnabled: false }} />
+        <Screen
+          header
+          footer={
+            <>
+              {outcome.link && (
+                <Button label={outcome.link.label} onPress={() => void open(outcome.link!.url)} />
+              )}
+              <Button
+                variant={outcome.link ? 'tertiary' : 'primary'}
+                label={quote ? 'Go to account' : 'View activity'}
+                onPress={() => router.dismissTo(quote ? '/account' : '/activity')}
+              />
+            </>
+          }
+        >
+          <View style={{ alignItems: 'center', gap: 12, paddingTop: 48 }}>
+            <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={{ ios: outcome.link ? 'creditcard' : 'checkmark', android: outcome.link ? 'credit_card' : 'check' }} size={32} color={accent} />
+            </View>
+            <Text accessibilityRole="header" style={[type.title, { color: colors.label, textAlign: 'center' }]}>
+              {outcome.title}
+            </Text>
+            <Text style={[type.body, { color: colors.secondary, textAlign: 'center' }]}>{outcome.message}</Text>
+          </View>
+        </Screen>
+      </>
+    )
+
+  if (review) {
+    const trip =
+      'ride_request' in review.preview
+        ? review.preview.ride_request
+        : 'quote_request' in review.preview
+          ? review.preview.quote_request
+          : null
+    const change = (field: string) => review.preview.changes.find((c) => c.field === field)?.to
+    const time = change('pickup_time')
+    const shown = new Set<string>()
+    const rows: [string, string][] = [
+      ['Pickup', trip ? address(trip.pickup) : String(change('pickup') ?? '')],
+      ['Destination', trip?.dropoff ? address(trip.dropoff) : String(change('dropoff') ?? '')],
+      ['Pickup time', !time || time === 'asap' ? 'Now' : new Date(String(time)).toLocaleString()],
+      ['Ride', String(change('ride_option') ?? option?.name ?? '')],
+      ['Passengers', String(change('passengers') ?? count)],
+      ['Price', trip?.price.display ?? String(change('price') ?? '')],
+      ['Payment', String(change('payment') ?? '')],
+      ['Cancellation', String(change('cancellation_policy') ?? '')],
+    ]
+    const visible = rows.filter(([, v]) => v && v !== 'undefined' && !shown.has(v) && shown.add(v))
+    const notesShown = (review.preview.proposal?.notes ?? []).filter((n) => !shown.has(n.text) && shown.add(n.text))
+    const checkout = review.preview.proposal?.notes?.some((n) => n.code === 'meter_checkout')
+    return (
+      <>
+        <Stack.Screen options={{ title, gestureEnabled: !busy, headerBackVisible: !busy }} />
+        <Screen
+          header
+          footer={
+            <>
+              <Button
+                testID="confirm"
+                busy={busy}
+                busyLabel="Sending…"
+                label={
+                  quote
+                    ? 'Request quote'
+                    : !config
+                      ? 'Confirm preview ride'
+                      : checkout
+                        ? 'Continue to checkout'
+                        : 'Request ride'
+                }
+                onPress={confirm}
+              />
+              <Button variant="tertiary" label="Change ride" disabled={busy} onPress={() => setReview(undefined)} />
+            </>
+          }
+        >
+          {!config && <Message>Preview · No payment or dispatch</Message>}
+          <Card>
+            {visible.map(([label, value]) => (
+              <Detail key={label} label={label} value={value} />
+            ))}
+            {!!review.args.notes && <Detail label="Driver note" value={String(review.args.notes)} />}
+            {!!review.args.promo_code && <Detail label="Promo code" value={String(review.args.promo_code)} />}
+          </Card>
+          {notesShown.map((n, i) => (
+            <Message key={i}>{n.text}</Message>
+          ))}
+        </Screen>
+      </>
+    )
+  }
+
+  if (choices) {
+    const bookable = !!option?.bookable_here
+    return (
+      <>
+        <Stack.Screen options={{ title, gestureEnabled: !busy, headerBackVisible: !busy }} />
+        <Screen
+          header
+          footer={
+            <Button
+              testID="choose"
+              busy={busy}
+              busyLabel="Checking…"
+              disabled={!option}
+              label={!option ? 'Choose a ride' : bookable ? 'Choose ' + option.name : 'Book ' + option.name + ' on Meter'}
+              onPress={() => (bookable ? prepare() : site(fleet, 'booking'))}
+            />
+          }
+        >
+          <RouteSummary
+            from={address(choices.estimate.pickup)}
+            to={choices.estimate.dropoff ? address(choices.estimate.dropoff) : ''}
+            onEdit={busy ? undefined : () => setChoices(undefined)}
+          />
+          <Section title={quote ? 'Ride for the quote' : 'Choose a ride'}>
+            <View style={{ gap: 6 }}>
+              {choices.estimate.options.map((o) => {
+                const selected = o.ride_option_id === chosen
+                return (
+                  <Pressable
+                    key={o.ride_option_id}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    onPress={() => choose(o.ride_option_id)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: 12,
+                      borderRadius: 18,
+                      backgroundColor: colors.surface,
+                      borderWidth: 2,
+                      borderColor: selected ? accent : 'transparent',
+                    }}
+                  >
+                    <View style={{ width: 52, height: 40, borderRadius: 10, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' }}>
+                      <Icon name={{ ios: (o.capacity ?? 4) > 4 ? 'bus.fill' : 'car.fill', android: (o.capacity ?? 4) > 4 ? 'airport_shuttle' : 'local_taxi' }} size={22} />
+                    </View>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={[type.headline, { color: colors.label }]}>
+                        {o.name}
+                        {o.capacity ? <Text style={[type.footnote, { color: colors.secondary }]}>{'  ·  ' + o.capacity + ' seats'}</Text> : null}
+                      </Text>
+                      <Text style={[type.footnote, { color: colors.secondary }]}>
+                        {[o.price.mode === 'fixed' ? 'Fixed price' : o.price.mode === 'metered' ? 'Metered' : 'Estimate', o.price.disclosure, !o.bookable_here && 'Book on Meter']
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
+                    </View>
+                    <Text style={[type.headline, { color: colors.label, fontWeight: '700' }]}>{o.price.display}</Text>
+                  </Pressable>
+                )
+              })}
+              {!choices.estimate.options.length && (
+                <Message>No rides available. Try a different time or fewer passengers.</Message>
+              )}
+            </View>
+          </Section>
+          <Section title={quote ? 'Message to the fleet' : 'Trip details'}>
+            <Card>
+              <Field label={quote ? 'Special request' : 'Note for driver'} placeholder={quote ? 'Special request' : 'Note for driver'} value={notes} onChangeText={setNotes} maxLength={500} />
+              {!quote && config ? (
+                <Field label="Promo code" placeholder="Promo code" value={promo} onChangeText={setPromo} maxLength={64} autoCapitalize="characters" autoCorrect={false} />
+              ) : null}
+            </Card>
+          </Section>
+        </Screen>
+      </>
+    )
+  }
+
+  const slots: { slot: Slot; placeholder: string; dot: 'circle' | 'square' | 'small' }[] = [
+    { slot: 'pickup', placeholder: 'Pickup address', dot: 'circle' },
+    ...(showStop ? [{ slot: 'stop' as const, placeholder: 'Add a stop', dot: 'small' as const }] : []),
+    { slot: 'dropoff', placeholder: 'Where to?', dot: 'square' },
+  ]
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: outcome
-            ? 'Request status'
-            : review
-              ? 'Review'
-              : choices
-                ? 'Choose a ride'
-                : quote
-                  ? 'Get a quote'
-                  : 'Plan your ride',
-          gestureEnabled: !busy,
-          headerBackVisible: !busy,
-        }}
-      />
-      <Host style={{ flex: 1 }} seedColor={fleet.color}>
-        <FieldGroup key={outcome ? 'done' : review ? 'review' : choices ? 'choose' : 'plan'}>
-          {!config && <Text>Preview · No payment or dispatch</Text>}
-          {outcome ? (
-            <FieldGroup.Section title={fleet.name}>
-              <Text textStyle={{ fontSize: 22, fontWeight: 'bold' }}>{outcome.title}</Text>
-              {outcome.link && (
-                <Row>
-                  <Spacer />
-                  <Button label={outcome.link.label} onPress={() => void open(outcome.link!.url)} />
-                  <Spacer />
-                </Row>
-              )}
-              <Row>
-                <Spacer />
-                <Button
-                  variant="outlined"
-                  label={quote ? 'Account' : 'View activity'}
-                  onPress={() => router.dismissTo(quote ? '/account' : '/activity')}
-                />
-                <Spacer />
-              </Row>
-            </FieldGroup.Section>
-          ) : review ? (
-            <FieldGroup.Section title={quote ? 'Review quote request' : 'Review ride'}>
-              {review.preview.changes
-                .filter((c) => c.field !== 'booking')
-                .map((c) => (
-                  <ListItem
-                    key={c.field}
-                    supportingText={
-                      c.field.charAt(0).toUpperCase() + c.field.slice(1).replaceAll('_', ' ')
-                    }
-                  >
-                    {c.field === 'pickup_time' && c.to !== 'asap'
-                      ? new Date(String(c.to)).toLocaleString()
-                      : c.to === 'asap'
-                        ? 'Now'
-                        : String(c.to)}
-                  </ListItem>
-                ))}
-              {!!review.args.notes && (
-                <ListItem supportingText="Driver note">{String(review.args.notes)}</ListItem>
-              )}
-              {!!review.args.promo_code && (
-                <ListItem supportingText="Promo code">{String(review.args.promo_code)}</ListItem>
-              )}
-              {review.preview.proposal?.notes?.map((n, i) => (
-                <Text key={i}>{n.text}</Text>
-              ))}
-              <Row>
-                <Spacer />
-                <Button
-                  disabled={busy}
-                  label={
-                    busy
-                      ? 'Sending…'
-                      : quote
-                        ? 'Request quote'
-                        : !config
-                          ? 'Confirm preview ride'
-                          : review.preview.proposal?.notes?.some((n) => n.code === 'meter_checkout')
-                            ? 'Continue to checkout'
-                            : 'Request ride'
-                  }
-                  onPress={confirm}
-                />
-                <Spacer />
-              </Row>
-              <Row>
-                <Spacer />
-                <Button
-                  disabled={busy}
-                  variant="text"
-                  label="Change selection"
-                  onPress={() => setReview(undefined)}
-                />
-                <Spacer />
-              </Row>
-            </FieldGroup.Section>
-          ) : choices ? (
-            <>
-              <FieldGroup.Section title="Your route">
-                <ListItem supportingText="Pickup">{address(choices.estimate.pickup)}</ListItem>
-                <ListItem supportingText="Destination">
-                  {address(choices.estimate.dropoff)}
-                </ListItem>
-                <Row>
-                  <Spacer />
-                  <Button
-                    label="Edit ride"
-                    variant="text"
-                    disabled={busy}
-                    onPress={() => setChoices(undefined)}
-                  />
-                  <Spacer />
-                </Row>
-              </FieldGroup.Section>
-              <FieldGroup.Section title={quote ? 'Message to fleet' : 'Trip details'}>
-                <TextInput
-                  value={notes}
-                  placeholder={quote ? 'Special request' : 'Note for driver'}
-                  maxLength={500}
-                />
-                {!quote && config && (
-                  <TextInput
-                    placeholder="Promo code"
-                    value={promo}
-                    maxLength={64}
-                    autoCapitalize="characters"
-                  />
-                )}
-              </FieldGroup.Section>
-              <FieldGroup.Section title={busy ? 'Checking…' : 'Choose a ride'}>
-                {choices.estimate.options.map((o) => (
-                  <ListItem
-                    key={o.ride_option_id}
-                    supportingText={[
-                      o.capacity ? o.capacity + ' seats' : '',
-                      o.price.mode,
-                      o.price.disclosure,
-                      o.bookable_here ? 'Tap to review' : 'Available on Meter',
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                    trailing={o.price.display}
-                    onPress={() =>
-                      o.bookable_here ? prepare(o.ride_option_id) : site(fleet, 'booking')
-                    }
-                  >
-                    {o.name}
-                  </ListItem>
-                ))}
-                {!choices.estimate.options.length && (
-                  <Text>No rides available. Try a different time or fewer passengers.</Text>
-                )}
-              </FieldGroup.Section>
-            </>
-          ) : (
-            <>
-              <FieldGroup.Section title={quote ? 'Request a quote' : 'Your route'}>
-                <TextInput
-                  value={pickup}
-                  placeholder="Pickup address, city"
-                  accessibilityLabel="Pickup"
+      <Stack.Screen options={{ title, gestureEnabled: !busy, headerBackVisible: !busy }} />
+      <Screen
+        header
+        footer={<Button testID="prices" busy={busy} busyLabel="Checking prices…" label="See prices" onPress={prices} />}
+      >
+        {!config && <Message>Preview · No payment or dispatch</Message>}
+        <View ref={scroll} style={{ flexDirection: 'row', gap: 12, paddingVertical: 4, paddingLeft: 14, paddingRight: 8, borderRadius: 18, backgroundColor: colors.surface }}>
+          <View style={{ width: 12, alignItems: 'center', paddingVertical: 22 }}>
+            {slots.map((s, i) => (
+              <View key={s.slot} style={{ flex: i ? 1 : 0, alignItems: 'center' }}>
+                {i > 0 && <View style={{ width: 2, flex: 1, minHeight: 20, backgroundColor: colors.separator, marginVertical: 4 }} />}
+                <View style={{ width: s.dot === 'small' ? 8 : 11, height: s.dot === 'small' ? 8 : 11, borderRadius: s.dot === 'square' ? 2 : 6, borderWidth: 2, borderColor: colors.label }} />
+              </View>
+            ))}
+          </View>
+          <View style={{ flex: 1 }}>
+            {slots.map((s, i) => (
+              <View key={s.slot} style={{ borderTopWidth: i ? 0.5 : 0, borderTopColor: colors.separator }}>
+                <Field
+                  label={s.slot === 'pickup' ? 'Pickup' : s.slot === 'stop' ? 'Stop' : 'Destination'}
+                  placeholder={s.placeholder}
+                  value={(() => { const v = spots[s.slot]; return typeof v === 'string' ? v : v.name })()}
+                  onChangeText={(text) => set(s.slot, text)}
+                  onFocus={() => setFocus(s.slot)}
+                  autoFocus={s.slot === 'dropoff' && !locationLabel(spots.dropoff) && !!locationLabel(spots.pickup)}
+                  returnKeyType="done"
                   maxLength={300}
+                  autoCorrect={false}
+                  style={{ paddingHorizontal: 4 }}
                 />
-                {config && (
-                  <Row>
-                    <Spacer />
-                    <Button
-                      variant="text"
-                      label="Use my current location"
-                      disabled={busy}
-                      onPress={locate}
-                    />
-                    <Spacer />
-                  </Row>
-                )}
-                <TextInput value={stop} placeholder="Stop (optional)" maxLength={300} />
-                <TextInput
-                  value={destination}
-                  placeholder="Where to?"
-                  accessibilityLabel="Destination"
-                  maxLength={300}
-                />
-              </FieldGroup.Section>
-              <FieldGroup.Section title="Pickup">
-                <Switch label="Reserve for later" value={later} onValueChange={schedule} />
-                {later && Platform.OS === 'ios' && (
-                  <RNHostView matchContents={{ vertical: true }}>
-                    <DateTimePicker
-                      mode="datetime"
-                      value={when}
-                      minimumDate={new Date()}
-                      accentColor={fleet.color}
-                      onValueChange={(_, date) => setTime(date)}
-                    />
-                  </RNHostView>
-                )}
-                {later && Platform.OS === 'android' && (
-                  <>
-                    <ListItem onPress={() => show('date')}>{when.toLocaleDateString()}</ListItem>
-                    <ListItem onPress={() => show('time')}>{when.toLocaleTimeString()}</ListItem>
-                  </>
-                )}
-                <Picker
-                  accessibilityLabel="Passengers"
-                  appearance="menu"
-                  selectedValue={count}
-                  onValueChange={setCount}
-                >
-                  {Array.from({ length: 20 }, (_, i) => (
-                    <Picker.Item
-                      key={i}
-                      value={i + 1}
-                      label={i === 0 ? '1 passenger' : i + 1 + ' passengers'}
-                    />
-                  ))}
-                </Picker>
-                {fleet.rides.some((r) => r.service_type === 'METERED') && (
-                  <Switch label="Metered ride" value={metered} onValueChange={setMetered} />
-                )}
-              </FieldGroup.Section>
-              <Row>
-                <Spacer />
-                <Button
-                  label={busy ? 'Checking…' : 'See prices'}
-                  disabled={busy}
-                  onPress={prices}
-                />
-                <Spacer />
-              </Row>
-              {picker && (
-                <RNHostView matchContents>
-                  <DateTimePicker
-                    mode={picker}
-                    value={when}
-                    minimumDate={new Date()}
-                    onDismiss={() => show(undefined)}
-                    onValueChange={(_, date) => {
-                      show(undefined)
-                      setTime(date)
-                    }}
-                  />
-                </RNHostView>
-              )}
-            </>
+              </View>
+            ))}
+          </View>
+          {!showStop && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Add a stop" hitSlop={8} onPress={() => setShowStop(true)} style={{ alignSelf: 'center', width: 36, height: 36, borderRadius: 18, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={{ ios: 'plus', android: 'add' }} size={16} />
+            </Pressable>
           )}
-        </FieldGroup>
-      </Host>
+        </View>
+
+        {focus && suggestions.length > 0 && (
+          <Card>
+            {suggestions.map((p) => (
+              <Row
+                key={p.place_id ?? p.address}
+                icon={{ ios: 'mappin.and.ellipse', android: 'location_on' }}
+                title={p.name}
+                subtitle={p.address === p.name ? null : p.address.replace(p.name + ', ', '')}
+                chevron={false}
+                onPress={() => {
+                  set(focus, p)
+                  setFocus(undefined)
+                  Keyboard.dismiss()
+                }}
+              />
+            ))}
+          </Card>
+        )}
+
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {config && focus !== 'dropoff' && (
+            <Chip tone="link" icon={{ ios: 'location.fill', android: 'my_location' }} label="Current location" onPress={busy ? undefined : locate} />
+          )}
+          <Chip
+            icon={{ ios: later ? 'calendar' : 'clock', android: later ? 'calendar_month' : 'schedule' }}
+            label={later ? 'Later' : 'Now'}
+            accessibilityLabel={later ? 'Pickup later. Switch to now' : 'Pickup now. Switch to later'}
+            onPress={() => schedule(!later)}
+          />
+          <Stepper count={count} onChange={setCount} />
+          {fleet.rides.some((r) => r.service_type === 'METERED') && (
+            <Chip
+              tone={metered ? 'accent' : 'neutral'}
+              icon={{ ios: 'gauge.with.needle', android: 'speed' }}
+              label="Metered"
+              onPress={() => setMetered(!metered)}
+            />
+          )}
+        </View>
+
+        {later && (
+          <Card>
+            {Platform.OS === 'ios' ? (
+              <View style={{ paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={[type.body, { color: colors.label }]}>Pickup time</Text>
+                <DateTimePicker mode="datetime" display="compact" value={when} minimumDate={new Date()} accentColor={accent} themeVariant="dark" onValueChange={(_, date) => setTime(date)} />
+              </View>
+            ) : (
+              <>
+                <Row title={when.toLocaleDateString()} subtitle="Pickup date" onPress={() => show('date')} />
+                <Row title={when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} subtitle="Pickup time" onPress={() => show('time')} />
+              </>
+            )}
+          </Card>
+        )}
+
+        {!focus && places.length > 0 && !locationLabel(spots.dropoff) && (
+          <Section title="Saved places">
+            <Card>
+              {places.map((p) => (
+                <Row key={p} icon={{ ios: 'star.fill', android: 'star' }} title={p.split(',')[0]!} subtitle={p.split(',').slice(1).join(',').trim() || null} chevron={false} onPress={() => set('dropoff', p)} />
+              ))}
+            </Card>
+          </Section>
+        )}
+        {picker && (
+          <DateTimePicker
+            mode={picker}
+            value={when}
+            minimumDate={new Date()}
+            onDismiss={() => show(undefined)}
+            onValueChange={(_, date) => {
+              show(undefined)
+              setTime(date)
+            }}
+          />
+        )}
+      </Screen>
     </>
+  )
+}
+
+function RouteSummary({ from, to, onEdit }: { from: string; to: string; onEdit?: () => void }) {
+  const { accent } = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.card, backgroundColor: colors.surface }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <Text numberOfLines={1} style={[type.footnote, { color: colors.secondary }]}>{from}</Text>
+        <Text numberOfLines={2} style={[type.headline, { color: colors.label }]}>{to || 'No destination'}</Text>
+      </View>
+      {onEdit && (
+        <Pressable accessibilityRole="button" hitSlop={10} onPress={onEdit}>
+          <Text style={[type.subhead, { color: accent, fontWeight: '600' }]}>Edit</Text>
+        </Pressable>
+      )}
+    </View>
+  )
+}
+
+function Stepper({ count, onChange }: { count: number; onChange: (n: number) => void }) {
+  const step = (d: number) => onChange(Math.min(20, Math.max(1, count + d)))
+  return (
+    <View
+      accessibilityRole="adjustable"
+      accessibilityLabel="Passengers"
+      accessibilityValue={{ text: count + (count === 1 ? ' passenger' : ' passengers') }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+      style={{ flexDirection: 'row', alignItems: 'center', height: 36, borderRadius: 18, backgroundColor: colors.raised }}
+    >
+      <Pressable accessibilityElementsHidden importantForAccessibility="no" hitSlop={6} onPress={() => step(-1)} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', opacity: count === 1 ? 0.35 : 1 }}>
+        <Icon name={{ ios: 'minus', android: 'remove' }} size={14} />
+      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+        <Icon name={{ ios: 'person.fill', android: 'person' }} size={14} />
+        <Text style={{ color: colors.label, fontSize: 15, fontWeight: '600' }}>{count}</Text>
+      </View>
+      <Pressable accessibilityElementsHidden importantForAccessibility="no" hitSlop={6} onPress={() => step(1)} style={{ width: 36, height: 36, alignItems: 'center', justifyContent: 'center', opacity: count === 20 ? 0.35 : 1 }}>
+        <Icon name={{ ios: 'plus', android: 'add' }} size={14} />
+      </Pressable>
+    </View>
   )
 }

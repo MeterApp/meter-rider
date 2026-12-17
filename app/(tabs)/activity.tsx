@@ -1,12 +1,25 @@
-import { Row, Spacer, Button, FieldGroup, Host, ListItem, Text } from '@expo/ui'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
+import { ActivityIndicator, Text, View } from 'react-native'
 import { address, type Booking } from '../../src/contracts'
 import { report, track } from '../../src/telemetry'
 import { useSession } from '../../src/session'
+import { colors, type } from '../../src/theme'
+import { Button, Card, Chip, LargeTitle, Message, Row, Screen, useTheme } from '../../src/ui'
+
+const ended = (b: Booking) => ['completed', 'canceled'].includes(b.status)
+const label: Record<string, string> = {
+  pending: 'Requested',
+  confirmed: 'Confirmed',
+  in_progress: 'On the way',
+  completed: 'Completed',
+  canceled: 'Canceled',
+  pending_payment: 'Payment needed',
+}
 
 export default function Activity() {
-  const { api, fleet, select } = useSession()
+  const { api, select } = useSession()
+  const { fill: accent, onFill: onAccent } = useTheme()
   const [list, setList] = useState<Booking[]>()
   const [failed, setFailed] = useState(false)
   const [attempt, retry] = useState(0)
@@ -33,50 +46,76 @@ export default function Activity() {
       }
     }, [api, attempt]),
   )
+  const openRide = (b: Booking, rebook = false) => {
+    select(b)
+    router.push(rebook ? '/plan?mode=again' : '/details')
+  }
+  const upcoming = list?.filter((b) => !ended(b)) ?? []
+  const past = list?.filter(ended) ?? []
   return (
-    <Host style={{ flex: 1 }} seedColor={fleet.color}>
-      <FieldGroup>
-        <Text textStyle={{ fontSize: 30, fontWeight: 'bold' }}>Activity</Text>
-        {failed && <Text>Couldn’t refresh trips. Check your connection or sign in again.</Text>}
-        {!list && !failed && <Text>Loading rides…</Text>}
-        {list?.length === 0 && (
-          <ListItem onPress={() => router.push('/plan')} supportingText="Plan your first ride">
-            No rides yet
-          </ListItem>
-        )}
-        {[true, false].map((active) => {
-          const rows = list?.filter((b) => !['completed', 'canceled'].includes(b.status) === active)
-          if (!rows?.length) return null
-          return (
-            <FieldGroup.Section
-              key={String(active)}
-              title={active ? 'Upcoming and active' : 'Past rides'}
-            >
-              {rows.map((b) => (
-                <ListItem
-                  key={b.booking_id}
-                  supportingText={
-                    new Date(b.scheduled_at).toLocaleString() +
-                    ' · ' +
-                    b.status.replaceAll('_', ' ')
+    <Screen>
+      <LargeTitle>Activity</LargeTitle>
+      {failed && <Message tone="error">Couldn’t refresh rides. Check your connection or sign in again.</Message>}
+      {!list && !failed && <ActivityIndicator color={colors.label} style={{ marginTop: 40 }} />}
+      {list?.length === 0 && (
+        <View style={{ alignItems: 'center', gap: 12, paddingVertical: 40 }}>
+          <Text style={[type.headline, { color: colors.label }]}>No rides yet</Text>
+          <Text style={[type.subhead, { color: colors.secondary }]}>Your trips with this fleet show up here.</Text>
+          <Button variant="secondary" label="Plan a ride" onPress={() => router.push('/plan')} />
+        </View>
+      )}
+      {upcoming.length > 0 && (
+        <View style={{ gap: 8 }}>
+          <Header>Upcoming</Header>
+          {upcoming.map((b) => {
+            const at = new Date(b.scheduled_at)
+            return (
+              <Card key={b.booking_id}>
+                <Row
+                  title={address(b.dropoff) || address(b.pickup) || 'Ride'}
+                  subtitle={[label[b.status] ?? b.status, at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), b.ride_option?.name].filter(Boolean).join(' · ')}
+                  onPress={() => openRide(b)}
+                  trailing={
+                    <View style={{ width: 48, borderRadius: 12, backgroundColor: accent, paddingVertical: 6, alignItems: 'center' }}>
+                      <Text style={{ color: onAccent, fontSize: 12, fontWeight: '700' }}>
+                        {at.toLocaleDateString([], { month: 'short' }).toUpperCase()}
+                      </Text>
+                      <Text style={{ color: onAccent, fontSize: 20, fontWeight: '800', lineHeight: 22 }}>{at.getDate()}</Text>
+                    </View>
                   }
-                  onPress={() => {
-                    select(b)
-                    router.push('/details')
-                  }}
-                >
-                  {address(b.dropoff) || address(b.pickup) || 'Ride'}
-                </ListItem>
-              ))}
-            </FieldGroup.Section>
-          )
-        })}
-        <Row>
-          <Spacer />
-          <Button variant="text" label="Refresh rides" onPress={() => retry(attempt + 1)} />
-          <Spacer />
-        </Row>
-      </FieldGroup>
-    </Host>
+                />
+              </Card>
+            )
+          })}
+        </View>
+      )}
+      {past.length > 0 && (
+        <View style={{ gap: 8 }}>
+          <Header>Past</Header>
+          <Card>
+            {past.map((b) => (
+              <Row
+                key={b.booking_id}
+                icon={{ ios: b.status === 'canceled' ? 'xmark' : 'car.fill', android: b.status === 'canceled' ? 'close' : 'local_taxi' }}
+                title={address(b.dropoff) || address(b.pickup) || 'Ride'}
+                subtitle={[new Date(b.scheduled_at).toLocaleDateString([], { month: 'short', day: 'numeric' }), b.ride_option?.name, b.status === 'canceled' && 'Canceled'].filter(Boolean).join(' · ')}
+                onPress={() => openRide(b)}
+                chevron={false}
+                trailing={b.dropoff ? <Chip icon={{ ios: 'arrow.clockwise', android: 'refresh' }} label="Rebook" onPress={() => openRide(b, true)} /> : undefined}
+              />
+            ))}
+          </Card>
+        </View>
+      )}
+      {list && <Button variant="tertiary" label="Refresh" onPress={() => retry(attempt + 1)} />}
+    </Screen>
+  )
+}
+
+function Header({ children }: { children: string }) {
+  return (
+    <Text accessibilityRole="header" style={[type.footnote, { color: colors.secondary, textTransform: 'uppercase', marginHorizontal: 4 }]}>
+      {children}
+    </Text>
   )
 }

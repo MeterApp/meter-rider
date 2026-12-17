@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react-native'
 import { Platform } from 'react-native'
 import { config } from './auth'
+import { scrub } from './scrub'
 
 const dsn = process.env.EXPO_PUBLIC_SENTRY_DSN
 const analytics = process.env.EXPO_PUBLIC_ANALYTICS_URL
@@ -18,30 +19,25 @@ type EventName =
   | 'settings'
   | 'profile_loaded'
   | 'link_opened'
-if (config && dsn) {
+export const enabled = !!(config && dsn)
+if (enabled) {
   Sentry.init({
     dsn,
     sendDefaultPii: false,
-    enableNative: false,
+    enableNative: true,
+    enableNativeCrashHandling: true,
     enableAutoSessionTracking: false,
-    defaultIntegrations: false,
+    attachScreenshot: false,
+    attachViewHierarchy: false,
+    tracesSampleRate: 0,
+    maxBreadcrumbs: 0,
     beforeBreadcrumb: () => null,
-    beforeSend(event) {
-      if (!event.tags?.operation) return null
-      return {
-        type: undefined,
-        event_id: event.event_id,
-        timestamp: event.timestamp,
-        level: 'error',
-        message: 'Rider operation failed',
-        tags: { operation: event.tags.operation, platform: Platform.OS },
-        release: event.release,
-      }
-    },
+    initialScope: { tags: { fleet_id: config!.fleetId } },
+    beforeSend: (event) => scrub(event, Platform.OS),
   })
 }
 export function report(operation: EventName) {
-  if (config && dsn)
+  if (enabled)
     Sentry.captureMessage('Rider operation failed', { level: 'error', tags: { operation } })
 }
 export function track(event: EventName) {

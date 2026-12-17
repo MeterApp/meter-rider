@@ -1,17 +1,20 @@
 import { Stack } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, Image, View } from 'react-native'
-import { Button, Column, Host, RNHostView, Text } from '@expo/ui'
+import { ActivityIndicator, Alert, Text, View, useWindowDimensions } from 'react-native'
+import { StatusBar } from 'expo-status-bar'
 import * as SecureStore from 'expo-secure-store'
 import { accessToken, config, hasSession, signIn, signOut } from '../src/auth'
 import { profile, type Fleet } from '../src/fleet'
 import { sample, previewTransport } from '../src/preview'
 import { rider } from '../src/rides'
 import { Session, useOperation } from '../src/session'
-import { report } from '../src/telemetry'
+import { enabled, report } from '../src/telemetry'
+import * as Sentry from '@sentry/react-native'
 import type { Booking } from '../src/contracts'
+import { Button, Logo, Screen, ThemeProvider, useTheme } from '../src/ui'
+import { colors, type } from '../src/theme'
 
-export default function Root() {
+function Root() {
   const [fleet, setFleet] = useState<Fleet>()
   const [failed, setFailed] = useState(false)
   const [attempt, retry] = useState(0)
@@ -60,21 +63,31 @@ export default function Root() {
   )
   if (!fleet)
     return (
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        {failed ? (
-          <Host matchContents seedColor="black">
+      <Screen
+        footer={
+          failed ? (
             <Button
-              label="Retry loading fleet"
+              label="Try again"
               onPress={() => {
                 setFailed(false)
                 retry(attempt + 1)
               }}
             />
-          </Host>
-        ) : (
-          <ActivityIndicator />
-        )}
-      </View>
+          ) : undefined
+        }
+      >
+        <StatusBar style="light" />
+        <View style={{ paddingTop: 200, gap: 8, alignItems: 'center' }}>
+          {failed ? (
+            <>
+              <Text style={[type.headline, { color: colors.label }]}>Couldn’t load the app</Text>
+              <Text style={[type.subhead, { color: colors.secondary }]}>Check your connection and try again.</Text>
+            </>
+          ) : (
+            <ActivityIndicator color={colors.label} />
+          )}
+        </View>
+      </Screen>
     )
   async function persist(next: string[], text: string) {
     if (config)
@@ -100,58 +113,26 @@ export default function Root() {
   }
   if (!signedIn)
     return (
-      <View style={{ flex: 1, justifyContent: 'center', backgroundColor: 'white' }}>
-        <Host matchContents={{ vertical: true }} seedColor={fleet.color} colorScheme="light">
-          <Column alignment="center" spacing={20} style={{ padding: 28, width: '100%' }}>
-            {fleet.logo && (
-              <RNHostView matchContents>
-                <Image
-                  source={{ uri: fleet.logo }}
-                  resizeMode="contain"
-                  style={{ width: 90, height: 90 }}
-                />
-              </RNHostView>
-            )}
-            <Text textStyle={{ fontSize: 34, fontWeight: 'bold', textAlign: 'center' }}>
-              {fleet.name}
-            </Text>
-            <Text textStyle={{ textAlign: 'center' }}>
-              {config
-                ? 'Sign in with Meter to book a ride and see your trips with ' + fleet.name + '.'
-                : 'Explore sample rides. No driver will be called and no payment will be taken.'}
-            </Text>
-            <Button
-              testID="start"
-              disabled={busy}
-              label={busy ? 'Opening…' : config ? 'Continue with Meter' : 'Try preview'}
-              onPress={() =>
-                void run(
-                  'signed_in',
-                  async () => {
-                    if (!(await signIn())) return false
-                    setSignedIn(true)
-                  },
-                  'Meter sign-in failed. Check your connection and try again.',
-                )
-              }
-            />
-            {config && (
-              <Button
-                variant="text"
-                label="About sign-in"
-                onPress={() =>
-                  Alert.alert(
-                    'Meter account',
-                    'Only continue if you trust this app. Meter will show what the app can access. Your account may include trips with other fleets.',
-                  )
-                }
-              />
-            )}
-          </Column>
-        </Host>
-      </View>
+      <ThemeProvider brand={fleet.color}>
+        <Welcome
+          fleet={fleet}
+          busy={busy}
+          onStart={() =>
+            void run(
+              'signed_in',
+              async () => {
+                if (!(await signIn())) return false
+                setSignedIn(true)
+              },
+              'Meter sign-in failed. Check your connection and try again.',
+            )
+          }
+        />
+      </ThemeProvider>
     )
   return (
+    <ThemeProvider brand={fleet.color}>
+    <StatusBar style="light" />
     <Session.Provider
       value={{
         fleet,
@@ -165,8 +146,24 @@ export default function Root() {
         setNote: (text) => persist(places, text),
       }}
     >
+      <ThemedStack />
+    </Session.Provider>
+    </ThemeProvider>
+  )
+}
+
+function ThemedStack() {
+  const { accent } = useTheme()
+  return (
       <Stack
-        screenOptions={{ headerTintColor: fleet.color, headerBackButtonDisplayMode: 'minimal' }}
+        screenOptions={{
+          headerTintColor: accent,
+          headerBackButtonDisplayMode: 'minimal',
+          headerStyle: { backgroundColor: colors.background },
+          headerTitleStyle: { color: colors.label },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="plan" options={{ title: 'Plan your ride' }} />
@@ -174,6 +171,51 @@ export default function Root() {
         <Stack.Screen name="preferences" options={{ title: 'Pickup preferences' }} />
         <Stack.Screen name="places" options={{ title: 'Saved places' }} />
       </Stack>
-    </Session.Provider>
   )
 }
+
+function Welcome({ fleet, busy, onStart }: { fleet: Fleet; busy: boolean; onStart: () => void }) {
+  const { height } = useWindowDimensions()
+  return (
+    <Screen
+      footer={
+        <>
+          <Button
+            testID="start"
+            label={config ? 'Continue with Meter' : 'Try preview'}
+            busy={busy}
+            busyLabel="Opening Meter…"
+            onPress={onStart}
+          />
+          {config && (
+            <Button
+              variant="tertiary"
+              label="About sign-in"
+              onPress={() =>
+                Alert.alert(
+                  'Meter account',
+                  'Only continue if you trust this app. Meter will show what the app can access. Your account may include trips with other fleets.',
+                )
+              }
+            />
+          )}
+        </>
+      }
+    >
+      <StatusBar style="light" />
+      <View style={{ paddingTop: height * 0.3, paddingHorizontal: 8, gap: 14 }}>
+        <Logo uri={fleet.logo} size={72} />
+        <Text accessibilityRole="header" style={[type.largeTitle, { color: colors.label, marginTop: 6 }]}>
+          {fleet.name}
+        </Text>
+        <Text style={[type.body, { color: colors.secondary, lineHeight: 24 }]}>
+          {config
+            ? 'Book rides with ' + fleet.name + ' in a few taps. Sign in once with your Meter account.'
+            : 'Explore sample rides. No driver will be called and no payment will be taken.'}
+        </Text>
+      </View>
+    </Screen>
+  )
+}
+
+export default enabled ? Sentry.wrap(Root) : Root
