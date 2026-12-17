@@ -4,10 +4,10 @@
       "headline": "{{fleet}}, one tap away",
       "sub": "Book our cars and drivers in seconds, day or night."
     },
-    "prices": {
-      "eyebrow": "Upfront fares",
-      "headline": "See the fare before you book",
-      "sub": "Prices set by {{fleet_short}}, not an algorithm."
+    "book": {
+      "eyebrow": "Easy booking",
+      "headline": "Book a ride in a few taps",
+      "sub": "Say where you're going, pick a car, and you're set."
     },
     "drivers": {
       "eyebrow": "Our drivers",
@@ -17,7 +17,7 @@
     "fleet": {
       "eyebrow": "Our fleet",
       "headline": "A car for every trip",
-      "sub": "Everyday rides, room for the whole crew and a step up."
+      "sub": "Our own cars, clean and ready for your next ride."
     },
     "later": {
       "eyebrow": "Reserve ahead",
@@ -30,21 +30,16 @@
       "sub": "Upcoming trips and receipts, all together."
     },
     "local": {
-      "headline": "Ride local",
-      "sub": "Serving {{city}} since {{since}}. Every ride supports a local business."
+      "headline": "Support local",
+      "sub": "Every ride supports a {{city}} business and the drivers who keep it moving."
     }
   },
   "callout": {
-    "top_rated": "Top rated",
-    "rides": "{{count}} rides",
-    "driving_since": "Driving since {{year}}",
     "reserved": "Reserved",
-    "receipt": "Receipt",
-    "total": "Total",
-    "years": "Years in {{city}}",
-    "cars": "Cars on the road",
-    "rating": "Rider rating",
-    "drivers": "{{count}} local drivers"
+    "local_driver": "Driving in {{city}}",
+    "local_business": "A {{city}} business",
+    "local_drivers": "Drivers from your neighborhood",
+    "book_direct": "Booked direct with {{fleet_short}}"
   },
   "app": {
     "tab_home": "Home",
@@ -68,7 +63,6 @@
     "pickup": "Pickup",
     "destination": "Destination",
     "seats": "{{count}} seats",
-    "fixed": "Fixed price",
     "choose_option": "Choose {{ride}}",
     "plan": "Plan your ride",
     "current_location": "Current location",

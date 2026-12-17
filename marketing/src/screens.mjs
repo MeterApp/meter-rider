@@ -58,7 +58,7 @@ export const SCREENS = {
 
   choose(c) {
     const { t, v, fleet } = c
-    const rides = fleet.rides.slice(0, 3)
+    const rides = fleet.rides.slice(0, 4)
     return `<div class="ph">
   ${nav(t('app.choose_ride'))}
   <h2 class="sec">${t('app.your_route')}</h2>
@@ -74,8 +74,7 @@ export const SCREENS = {
               ? `<span class="row__icon tint">${icon('check')}</span>`
               : '<span class="row__icon row__icon--empty"></span>',
           title: esc(r.name),
-          sub: `${t('app.seats', { count: v.count(r.seats) })} · ${t('app.fixed')}`,
-          trail: `<span class="row__value">${v.money(r.price)}</span>`,
+          sub: t('app.seats', { count: v.count(r.seats) }),
         }),
       )
       .join('')}
@@ -102,7 +101,9 @@ export const SCREENS = {
   details(c) {
     const { t, v, fleet } = c
     const d = fleet.drivers[0]
-    const r = fleet.rides[d.ride ?? 0]
+    // The driver's car is one of the fleet's (`vehicle` indexes the fleet file's list), else its first.
+    const car = fleet.vehicles[d.vehicle ?? 0]
+    const r = car?.ride ?? fleet.rides[0]
     return `<div class="ph">
   ${nav(esc(r.name))}
   <div class="status"><span class="pill">${t('app.status_assigned')}</span><span class="status__when">${v.pickupDay} · ${v.pickupTime}</span></div>
@@ -111,8 +112,7 @@ export const SCREENS = {
     ${avatar(d, 64)}
     <div class="driver__text">
       <div class="driver__name">${esc(d.name)}</div>
-      <div class="driver__meta"><span class="tint">${icon('star')}</span>${v.rating(d.rating)} · ${t('callout.rides', { count: v.count(d.rides) })}</div>
-      <div class="driver__car">${esc(d.car)} · <span class="plate">${esc(d.plate)}</span></div>
+      <div class="driver__car">${car && !car.generic ? `${esc(car.label)}${car.plate ? ` · <span class="plate">${esc(car.plate)}</span>` : ''}` : esc(r.name)}</div>
     </div>
   </div>
   <h2 class="sec">${t('app.your_route')}</h2>
@@ -134,12 +134,12 @@ export const SCREENS = {
   <h2 class="sec">${t('app.past')}</h2>
   <div class="card">
     ${s.past
-      .map((p, i) =>
+      .map((to, i) =>
         row({
           lead: lead('car'),
-          title: esc(p.to),
+          title: esc(to),
           sub: `${v.pastDay(i)} · ${t('app.completed')}`,
-          trail: `<span class="row__value">${v.money(p.price)}</span>`,
+          trail: chev,
         }),
       )
       .join('')}

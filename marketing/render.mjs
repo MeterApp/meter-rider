@@ -34,10 +34,12 @@ export const loadStrings = (code) => {
 /** Reads a fleet file and resolves its image paths against it. Only local files and https URLs are allowed. */
 export function loadFleet(path) {
   const fleet = JSON.parse(read(path))
-  for (const key of ['name', 'color', 'city', 'since', 'rides', 'drivers', 'story'])
+  for (const key of ['name', 'color', 'city', 'rides', 'drivers', 'story'])
     if (fleet[key] == null) throw Error(`${path}: missing "${key}"`)
-  if (fleet.rides.length < 3) throw Error(`${path}: list at least three rides`)
-  if (fleet.drivers.length < 3) throw Error(`${path}: list at least three drivers`)
+  if (!fleet.rides.length) throw Error(`${path}: list at least one ride option`)
+  if (!fleet.drivers.length) throw Error(`${path}: name at least one driver`)
+  for (const v of fleet.vehicles ?? [])
+    if (!v.make || !v.model) throw Error(`${path}: every vehicle needs a make and model`)
   const asset = (p) => {
     if (/^https:\/\//.test(p)) return p
     if (/^[a-z]+:/i.test(p))

@@ -4,10 +4,10 @@
       "headline": "{{fleet}}, a un toque",
       "sub": "Reserva nuestros autos y conductores en segundos, de día o de noche."
     },
-    "prices": {
-      "eyebrow": "Tarifas claras",
-      "headline": "Ve la tarifa antes de reservar",
-      "sub": "Precios fijados por {{fleet_short}}, no por un algoritmo."
+    "book": {
+      "eyebrow": "Reserva fácil",
+      "headline": "Pide un viaje en pocos toques",
+      "sub": "Di a dónde vas, elige un auto y listo."
     },
     "drivers": {
       "eyebrow": "Nuestros conductores",
@@ -17,7 +17,7 @@
     "fleet": {
       "eyebrow": "Nuestra flota",
       "headline": "Un auto para cada viaje",
-      "sub": "Viajes diarios, espacio para todos y algo más especial."
+      "sub": "Nuestros propios autos, limpios y listos para tu próximo viaje."
     },
     "later": {
       "eyebrow": "Reserva con tiempo",
@@ -30,21 +30,16 @@
       "sub": "Próximos viajes y recibos, todo junto."
     },
     "local": {
-      "headline": "Viaja local",
-      "sub": "En {{city}} desde {{since}}. Cada viaje apoya a un negocio local."
+      "headline": "Apoya lo local",
+      "sub": "Cada viaje apoya a un negocio de {{city}} y a los conductores que lo mueven."
     }
   },
   "callout": {
-    "top_rated": "Mejor valorado",
-    "rides": "{{count}} viajes",
-    "driving_since": "Conduce desde {{year}}",
     "reserved": "Reservado",
-    "receipt": "Recibo",
-    "total": "Total",
-    "years": "Años en {{city}}",
-    "cars": "Autos en la calle",
-    "rating": "Valoración",
-    "drivers": "{{count}} conductores locales"
+    "local_driver": "Conduce en {{city}}",
+    "local_business": "Un negocio de {{city}}",
+    "local_drivers": "Conductores de tu barrio",
+    "book_direct": "Reserva directa con {{fleet_short}}"
   },
   "app": {
     "tab_home": "Inicio",
@@ -68,7 +63,6 @@
     "pickup": "Recogida",
     "destination": "Destino",
     "seats": "{{count}} asientos",
-    "fixed": "Precio fijo",
     "choose_option": "Elegir {{ride}}",
     "plan": "Planea tu viaje",
     "current_location": "Ubicación actual",

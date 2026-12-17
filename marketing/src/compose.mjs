@@ -2,6 +2,7 @@
 // Runs in Node (render.mjs) and in the browser (studio.html), so it touches no files itself.
 import { esc } from './art.mjs'
 import { palette } from './color.mjs'
+import { normalizeFleet } from './fleet.mjs'
 import { DESIGN, LOCALES } from './locales.mjs'
 import { SLIDES, device } from './slides.mjs'
 
@@ -50,17 +51,9 @@ const PAST = [
   new Date(Date.UTC(2026, 9, 19)),
   new Date(Date.UTC(2026, 9, 12)),
 ]
-const STORY_YEAR = 2026
 
-/** Formatted values for a fleet in a language: money in the fleet's currency, numbers and dates the locale's way. */
-export function values(fleet, intl) {
-  const num = (min, max) =>
-    new Intl.NumberFormat(intl, { minimumFractionDigits: min, maximumFractionDigits: max })
-  const money = new Intl.NumberFormat(intl, {
-    style: 'currency',
-    currency: fleet.currency ?? 'USD',
-    currencyDisplay: 'narrowSymbol',
-  })
+/** Numbers and dates the locale's way. The slides show no prices, ratings or years in service. */
+export function values(intl) {
   const day = new Intl.DateTimeFormat(intl, {
     weekday: 'short',
     month: 'short',
@@ -73,16 +66,45 @@ export function values(fleet, intl) {
     timeZone: 'UTC',
   })
   return {
-    money: (n) => money.format(n),
-    count: (n) => num(0, 0).format(n),
-    rating: (n) => num(2, 2).format(n),
-    rating1: (n) => num(1, 1).format(n),
-    year: (n) => new Intl.NumberFormat(intl, { useGrouping: false }).format(n),
+    count: (n) => new Intl.NumberFormat(intl, { maximumFractionDigits: 0 }).format(n),
     pickupDay: day.format(PICKUP),
     pickupTime: time.format(PICKUP),
     pastDay: (i) => day.format(PAST[i % PAST.length]),
-    years: STORY_YEAR - fleet.since,
   }
+}
+
+// First names for a second driver when a fleet gives only one.
+export const DRIVER_NAMES = [
+  'Ana',
+  'Dev',
+  'Rosa',
+  'Kwame',
+  'Priya',
+  'Luis',
+  'Grace',
+  'Omar',
+  'Nadia',
+  'Sam',
+  'Lena',
+  'Jamal',
+  'Mei',
+  'Tariq',
+  'Elena',
+  'Joe',
+]
+
+/**
+ * The fleet's drivers, at least two. A missing second driver gets a name picked from DRIVER_NAMES by a hash of
+ * the fleet and first driver, so it looks random but every render of the same fleet shows the same person.
+ */
+export function withDrivers(fleet) {
+  const given = (fleet.drivers ?? []).filter((d) => d?.name?.trim())
+  if (!given.length) throw Error('Name at least one driver.')
+  if (given.length >= 2) return given
+  let h = 0
+  for (const ch of fleet.name + given[0].name) h = (h * 31 + ch.codePointAt(0)) >>> 0
+  const names = DRIVER_NAMES.filter((n) => n.toLowerCase() !== given[0].name.trim().toLowerCase())
+  return [...given, { name: names[h % names.length], photo: null }]
 }
 
 /**
@@ -97,7 +119,6 @@ export function context({ fleet, strings, code, asset = (p) => p }) {
     fleet: esc(iso(fleet.name)),
     fleet_short: esc(iso(fleet.short ?? fleet.name)),
     city: esc(iso(fleet.city)),
-    since: String(fleet.since),
   }
   const t = (key, params = {}) => {
     if (!(key in strings)) throw Error(`No string "${key}" in translations/en.json`)
@@ -108,11 +129,11 @@ export function context({ fleet, strings, code, asset = (p) => p }) {
     })
   }
   const safe = (p) => (p ? asset(p) : null)
-  const v = values(fleet, intl)
+  const v = values(intl)
   return {
     t,
     v,
-    fleet: { ...fleet, logo: safe(fleet.logo) },
+    fleet: { ...normalizeFleet(fleet), logo: safe(fleet.logo), drivers: withDrivers(fleet) },
     pal: palette(fleet.color),
     asset: safe,
     code,

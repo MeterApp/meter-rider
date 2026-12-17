@@ -359,57 +359,36 @@ body {
 .drivers {
   position: absolute;
   top: 700px;
-  left: 60px;
-  right: 60px;
+  left: 90px;
+  right: 90px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 30px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 40px;
   z-index: 3;
 }
 .dcard {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   text-align: center;
-  padding: 56px 24px 44px;
-  border-radius: 56px;
+  padding: 52px 30px 46px;
+  border-radius: 60px;
   background: #1c1c1e;
   box-shadow:
     0 0 0 2px rgba(255, 255, 255, 0.06) inset,
     0 30px 70px rgba(0, 0, 0, 0.5);
 }
 .dcard .avatar {
-  margin-bottom: 14px;
-}
-.dcard__badge {
-  position: absolute;
-  top: -26px;
-  padding: 8px 24px;
-  border-radius: 99px;
-  background: var(--fill);
-  color: var(--on-fill);
-  font: 700 32px/40px var(--font);
-  white-space: nowrap;
+  margin-bottom: 18px;
 }
 .dcard__name {
-  font: 800 64px/72px var(--font);
-  letter-spacing: -1px;
-}
-.dcard__rating {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font: 700 46px/56px var(--font);
-}
-.dcard__rating .ic {
-  width: 42px;
-  height: 42px;
+  font: 800 84px/92px var(--font);
+  letter-spacing: -1.6px;
 }
 .dcard__sub {
-  font: 500 32px/42px var(--font);
-  color: rgba(235, 235, 245, 0.62);
+  font: 500 38px/48px var(--font);
+  color: var(--accent);
 }
 
 /* 04 fleet */
@@ -439,7 +418,7 @@ body {
     radial-gradient(60% 90% at 30% 80%, var(--glow), transparent 70%), rgba(255, 255, 255, 0.06);
 }
 .lineup__car {
-  flex: 0 0 640px;
+  flex: 0 0 600px;
 }
 .lineup__card--flip .lineup__car {
   transform: scaleX(-1);
@@ -451,9 +430,18 @@ body {
   flex-direction: column;
   gap: 16px;
 }
+.lineup__make {
+  font: 600 40px/48px var(--font);
+  color: var(--accent);
+}
+.lineup__ride {
+  font: 600 42px/52px var(--font);
+  margin-top: 6px;
+}
 .lineup__name {
-  font: 800 80px/88px var(--font);
+  font: 800 76px/84px var(--font);
   letter-spacing: -2px;
+  text-wrap: balance;
 }
 .lineup__sub {
   display: flex;
@@ -469,85 +457,72 @@ body {
 }
 
 /* 07 local */
-.stats {
+.points {
   position: absolute;
-  top: 900px;
-  left: 96px;
-  right: 96px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 36px;
-}
-.stat {
-  border-top: 6px solid currentColor;
-  padding-top: 30px;
-}
-.stat__value {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 800 150px/150px var(--font);
-  letter-spacing: -5px;
-}
-.stat__value .ic {
-  width: 96px;
-  height: 96px;
-}
-.stat__label {
-  font: 600 40px/50px var(--font);
-  opacity: 0.78;
-  margin-top: 14px;
-}
-.crew {
-  position: absolute;
-  top: 1330px;
+  top: 940px;
   left: 96px;
   right: 96px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 64px;
 }
-.crew__faces {
+.point {
   display: flex;
+  align-items: center;
+  gap: 40px;
+  font: 750 72px/82px var(--font);
+  letter-spacing: -1.4px;
 }
-.crew__faces .avatar {
-  margin-inline-end: -30px;
-  box-shadow: 0 0 0 8px var(--brand);
-  background: linear-gradient(145deg, #2c2c2e, #000);
-  color: #fff;
+.point__icon {
+  flex: none;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--on-brand);
+  color: var(--brand);
 }
-.crew__label {
-  font: 700 52px/62px var(--font);
+.point__icon .ic {
+  width: 80px;
+  height: 80px;
 }
-.dispatch {
+.point__icon .ic path[fill='#000'] {
+  fill: var(--brand);
+}
+.point .ic path[stroke='#000'] {
+  stroke: var(--on-brand);
+  opacity: 1;
+}
+.duo {
   position: absolute;
-  top: 1740px;
+  top: 1770px;
   left: 96px;
   right: 96px;
   display: flex;
+  gap: 64px;
+}
+.duo__one {
+  display: flex;
   align-items: center;
-  gap: 28px;
-  height: 180px;
-  padding: 0 60px;
-  border-radius: 99px;
-  background: var(--on-brand);
-  color: var(--brand);
-  font: 700 56px/1 var(--font);
+  gap: 30px;
+  font: 800 64px/1 var(--font);
+  letter-spacing: -1px;
 }
-.dispatch .ic {
-  width: 70px;
-  height: 70px;
-  flex: none;
+.duo .avatar {
+  background: linear-gradient(145deg, #2c2c2e, #000);
+  color: #fff;
+  box-shadow: 0 0 0 8px var(--on-brand);
 }
-.dispatch span {
-  flex: 1;
-  min-width: 0;
-}
-.dispatch bdi {
-  font-weight: 600;
-  font-size: 46px;
-  opacity: 0.8;
+.callout__seats {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   white-space: nowrap;
+}
+.callout__seats .ic {
+  width: 40px;
+  height: 40px;
 }
 .parade {
   position: absolute;

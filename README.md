@@ -56,7 +56,7 @@ This is an English-language starter. Automated trusted-contact sharing, earned r
 
 ## App Store screenshots
 
-[marketing/](marketing/README.md) draws seven branded App Store slides from a fleet file (name, color, logo, city, cars and top drivers) in five languages, with a studio to try a brand in the browser.
+[marketing/](marketing/README.md) draws seven branded App Store slides from a fleet file (name, color, logo, city, cars and a driver's first name) in five languages, with a studio to try a brand in the browser.
 
 ## Development
 

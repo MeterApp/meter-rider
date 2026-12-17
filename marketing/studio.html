@@ -68,6 +68,23 @@
         padding: 16px;
         align-self: start;
       }
+      .hint {
+        font-size: 13px;
+      }
+      label.check {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        font-size: 15px;
+        color: var(--ink);
+        min-height: 44px;
+      }
+      label.check input {
+        width: 22px;
+        height: 22px;
+        min-height: 0;
+        accent-color: var(--tint);
+      }
       label {
         display: flex;
         flex-direction: column;
@@ -96,6 +113,13 @@
           monospace;
         min-height: 220px;
         resize: vertical;
+      }
+      textarea.short {
+        font:
+          16px/1.4 -apple-system,
+          system-ui,
+          sans-serif;
+        min-height: 96px;
       }
       input:focus-visible,
       select:focus-visible,
@@ -210,32 +234,55 @@
               id="color"
               spellcheck="false" /></span
         ></label>
-        <div class="pair">
-          <label>Serving since<input id="since" inputmode="numeric" /></label
-          ><label>Dispatch phone<input id="phone" /></label>
-        </div>
         <label>Logo URL (https)<input id="logo" placeholder="Monogram if empty" /></label>
-        <label>Top drivers, first names<input id="drivers" /></label>
+        <div class="pair">
+          <label>Driver first name<input id="driver1" /></label
+          ><label>Second driver<input id="driver2" placeholder="Picked for you" /></label>
+        </div>
+        <div class="pair">
+          <label>Pickup<input id="pickup" /></label><label>Destination<input id="dropoff" /></label>
+        </div>
+        <div class="pair">
+          <label>Home<input id="home" /></label><label>Work<input id="work" /></label>
+        </div>
+        <label
+          >Past trips, one per line<textarea id="past" class="short" spellcheck="false"></textarea>
+        </label>
         <div class="pair">
           <label>Language<select id="locale"></select></label
           ><label>Device<select id="device"></select></label>
         </div>
         <label
-          >Everything else: cars, prices, photos, sample trip<textarea
-            id="json"
+          >Ride options: name, type, seats<textarea
+            id="rides"
+            class="short"
+            spellcheck="false"
+          ></textarea
+          ><span class="hint"
+            >Types as in Meter: standard, xl, premium, premium_suv, van, accessible, pet_friendly or
+            custom. Each car is shown with the ride option of its shape.</span
+          ></label
+        >
+        <label
+          >Cars: year make model, color, plate, photo URL<textarea
+            id="cars"
+            class="short"
             spellcheck="false"
           ></textarea>
         </label>
+        <label class="check"
+          ><input type="checkbox" id="livery" /> Brand-color stripe on drawn cars</label
+        >
         <div id="err" class="err" role="alert"></div>
         <div class="pair">
-          <button type="button" id="save">Download fleet.json</button
+          <button type="button" id="save">Copy fleet.json</button
           ><button type="button" class="ghost" id="reset">Reset</button>
         </div>
       </form>
       <section>
         <div id="strip" class="strip" aria-label="Screenshots"></div>
         <p class="note">
-          Sample fleets, drivers, trips and phone numbers. Render the PNGs at App Store sizes with
+          Sample fleets, drivers and trips. Render the PNGs at App Store sizes with
           <code>node marketing/render.mjs --fleet your-fleet.json</code>.
         </p>
       </section>
@@ -243,6 +290,7 @@
     <dialog id="zoom"></dialog>
     <script type="module">
       import { checkStrings, composeSlide, context, SLIDES } from './src/compose.mjs'
+      import { formatRides, formatVehicles, parseRides, parseVehicles } from './src/fleet.mjs'
       import { DEVICES, LOCALES } from './src/locales.mjs'
       {
         const $ = (id) => document.getElementById(id)
@@ -259,7 +307,8 @@
 
         for (const [code, l] of Object.entries(LOCALES)) $('locale').add(new Option(l.name, code))
         for (const [id, d] of Object.entries(DEVICES)) $('device').add(new Option(d.label, id))
-        const fields = ['name', 'short', 'city', 'color', 'since', 'phone', 'logo']
+        const fields = ['name', 'short', 'city', 'color', 'logo']
+        const places = ['pickup', 'dropoff', 'home', 'work']
 
         async function load(preset) {
           fleets[preset] ??= await get(`./fleets/${preset}.json`)
@@ -269,29 +318,35 @@
         }
         function fill() {
           for (const f of fields) $(f).value = fleet[f] ?? ''
+          for (const f of places) $(f).value = fleet.story?.[f] ?? ''
+          $('past').value = (fleet.story?.past ?? []).join('\n')
           $('colorPick').value = /^#[0-9a-f]{6}$/i.test(fleet.color) ? fleet.color : '#ffffff'
-          $('drivers').value = fleet.drivers.map((d) => d.name).join(', ')
-          const { name, short, city, color, since, phone, logo, drivers, ...rest } = fleet
-          $('json').value = JSON.stringify(rest, null, 2)
+          $('driver1').value = fleet.drivers[0]?.name ?? ''
+          $('driver2').value = fleet.drivers[1]?.name ?? ''
+          $('rides').value = formatRides(fleet.rides)
+          $('cars').value = formatVehicles(fleet.vehicles ?? [])
+          $('livery').checked = !!fleet.livery
         }
         function read() {
-          const rest = JSON.parse($('json').value)
-          const next = { ...rest }
+          const { $comment, ...next } = fleet
+          next.rides = parseRides($('rides').value)
+          next.vehicles = parseVehicles($('cars').value, fleet.vehicles)
+          next.livery = $('livery').checked
           for (const f of fields) next[f] = $(f).value.trim() || null
-          next.since = Number(next.since) || 2010
           if (next.logo && !/^https:\/\//.test(next.logo))
             throw Error('The logo must be an https URL.')
-          const names = $('drivers')
-            .value.split(',')
+          const names = [$('driver1').value.trim(), $('driver2').value.trim()]
+          if (!names[0]) throw Error('Name one driver.')
+          next.drivers = names
+            .filter(Boolean)
+            .map((n, i) => ({ ...(fleet.drivers[i] ?? {}), name: n }))
+          next.story = Object.fromEntries(places.map((f) => [f, $(f).value.trim()]))
+          next.story.past = $('past')
+            .value.split('\n')
             .map((s) => s.trim())
             .filter(Boolean)
-          if (names.length < 3) throw Error('Name at least three drivers.')
-          next.drivers = names.map((n, i) => ({
-            ...(fleet.drivers[i] ?? fleet.drivers.at(-1)),
-            name: n,
-          }))
-          if (!Array.isArray(next.rides) || next.rides.length < 3)
-            throw Error('List at least three rides.')
+          if (places.some((f) => !next.story[f])) throw Error('Fill in every address.')
+          if (!next.story.past.length) throw Error('Add at least one past trip.')
           return next
         }
         const base = new URL('./fleets/', location.href)
@@ -320,6 +375,7 @@
               code,
               asset: (p) => new URL(p, base).href,
             })
+            $('driver2').placeholder = `Picked for you: ${ctx.fleet.drivers[1].name}`
             const h = 560
             const k = h / device.height
             $('strip').innerHTML = ''

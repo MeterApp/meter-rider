@@ -5,9 +5,23 @@ import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import * as app from '../src/theme.ts'
 import * as kit from '../marketing/src/color.mjs'
-import { composeSlide, context, SLIDES } from '../marketing/src/compose.mjs'
+import {
+  composeSlide,
+  context,
+  DRIVER_NAMES,
+  SLIDES,
+  withDrivers,
+} from '../marketing/src/compose.mjs'
 import { DEVICES, LOCALES } from '../marketing/src/locales.mjs'
 import { loadCss, loadFleet, loadStrings } from '../marketing/render.mjs'
+import {
+  formatVehicles,
+  normalizeFleet,
+  paintFor,
+  parseRides,
+  parseVehicles,
+  pickVehicles,
+} from '../marketing/src/fleet.mjs'
 
 test('fleet colors follow the app rules', () => {
   for (const brand of [
@@ -54,4 +68,114 @@ test('fleet text cannot inject markup', () => {
   const ctx = context({ fleet: evil, strings: loadStrings('en'), code: 'en', asset })
   const html = SLIDES.map((slide) => slide.html(ctx)).join('')
   assert.doesNotMatch(html, /<img src=x|<script>x/)
+})
+
+test('one driver is enough: a second is filled in, the same every time', () => {
+  const { fleet } = loadFleet('marketing/fleets/harbor-cars.json')
+  const solo = { ...fleet, drivers: [{ name: 'Marcus' }] }
+  const [first, second] = withDrivers(solo)
+  assert.equal(first.name, 'Marcus')
+  assert.ok(DRIVER_NAMES.includes(second.name))
+  assert.notEqual(second.name, 'Marcus')
+  assert.equal(withDrivers(solo)[1].name, second.name)
+  const two = { ...fleet, drivers: [{ name: 'Marcus' }, { name: 'Zoe' }] }
+  assert.deepEqual(
+    withDrivers(two).map((d) => d.name),
+    ['Marcus', 'Zoe'],
+  )
+  assert.throws(() => withDrivers({ ...fleet, drivers: [{ name: ' ' }] }))
+})
+
+test('slides show no prices, phone numbers, ratings or years', () => {
+  const css = loadCss()
+  for (const file of readdirSync('marketing/fleets').filter((f) => f.endsWith('.json'))) {
+    const { fleet, asset } = loadFleet(`marketing/fleets/${file}`)
+    const ctx = context({ fleet, strings: loadStrings('en'), code: 'en', asset })
+    const html = SLIDES.map((slide) =>
+      composeSlide({ slide, ctx, device: DEVICES['iphone-6.9'], css }),
+    ).join('')
+    const text = html.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>|<[^>]+>/g, ' ')
+    assert.doesNotMatch(text, /[$€£]\s?\d|\d\s?[$€£]/, `${file}: price`)
+    assert.doesNotMatch(text, /\(\d{3}\) \d{3}-\d{4}/, `${file}: phone number`)
+    assert.doesNotMatch(text, /\b\d\.\d{1,2}\b|since \d{4}|rating/i, `${file}: rating or years`)
+  }
+})
+
+test('ride options come from the fleet and cars are matched to them', () => {
+  const fleet = normalizeFleet({
+    rides: [
+      { name: 'Sedan', service_class: 'standard', capacity: 4 },
+      { name: 'Big one', service_class: 'premium_suv', capacity: 6 },
+      { name: 'Mystery', service_class: 'hover', capacity: 2 },
+    ],
+    vehicles: [
+      { year: '2022', make: 'Toyota', model: 'Camry', color: 'Gris plata' },
+      { year: '2021', make: 'Toyota', model: 'Camry', color: 'White' },
+      { year: '2024', make: 'Cadillac', model: 'Escalade', color: 'Black' },
+    ],
+  })
+  assert.deepEqual(
+    fleet.rides.map((r) => [r.name, r.body, r.seats]),
+    [
+      ['Sedan', 'sedan', 4],
+      ['Big one', 'suv', 6],
+      ['Mystery', 'sedan', 2],
+    ],
+  )
+  assert.equal(fleet.vehicles[0].paint, paintFor('gray'))
+  assert.equal(fleet.vehicles[2].ride.name, 'Big one')
+  assert.equal(fleet.rides[1].car.label, 'Cadillac Escalade')
+  // One card per make and model, shapes mixed first.
+  assert.deepEqual(
+    pickVehicles(fleet.vehicles, 4).map((v) => v.label),
+    ['Toyota Camry', 'Cadillac Escalade'],
+  )
+  // Cars of one shape take turns across the options of that shape, unless a car names its option.
+  const vans = normalizeFleet({
+    rides: [
+      { name: 'Minivan', service_class: 'van', capacity: 6 },
+      { name: 'Wheelchair accessible', service_class: 'accessible', capacity: 4 },
+    ],
+    vehicles: [
+      { make: 'Toyota', model: 'Sienna' },
+      { make: 'Toyota', model: 'Sienna' },
+      { make: 'Ford', model: 'Transit Connect' },
+      { make: 'Honda', model: 'Odyssey', ride: 'wheelchair accessible' },
+    ],
+  })
+  assert.deepEqual(
+    vans.vehicles.map((v) => v.ride.name),
+    ['Minivan', 'Minivan', 'Wheelchair accessible', 'Wheelchair accessible'],
+  )
+  assert.equal(vans.rides[1].car.label, 'Ford Transit Connect')
+  // With no cars on file, each ride option is drawn by its shape.
+  const bare = normalizeFleet({ rides: [{ name: 'XL', service_class: 'xl', capacity: 6 }] })
+  assert.deepEqual(
+    bare.vehicles.map((v) => [v.label, v.body]),
+    [['XL', 'suv']],
+  )
+})
+
+test('the studio reads ride options and cars as lines', () => {
+  assert.deepEqual(parseRides('Sedan, standard, 4\n\nVan, van, 7'), [
+    { name: 'Sedan', service_class: 'standard', capacity: 4 },
+    { name: 'Van', service_class: 'van', capacity: 7 },
+  ])
+  assert.throws(() => parseRides('Sedan, fancy, 4'), /type is one of/)
+  const cars = parseVehicles(
+    '2022 Toyota Camry Hybrid, White, 7XKC 221\n2023 Land Rover Defender, Green',
+  )
+  assert.deepEqual(
+    cars.map((v) => [v.year, v.make, v.model, v.color, v.plate]),
+    [
+      ['2022', 'Toyota', 'Camry Hybrid', 'White', '7XKC 221'],
+      ['2023', 'Land Rover', 'Defender', 'Green', null],
+    ],
+  )
+  assert.equal(
+    formatVehicles(cars),
+    '2022 Toyota Camry Hybrid, White, 7XKC 221\n2023 Land Rover Defender, Green',
+  )
+  assert.throws(() => parseVehicles('Toyota Camry'), /year/)
+  assert.throws(() => parseVehicles('2022 Toyota Camry, White, , http://x'), /https/)
 })
