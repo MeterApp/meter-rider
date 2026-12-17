@@ -4,6 +4,7 @@ import { previewTransport } from '../src/preview.ts'
 import { Refusal, rider } from '../src/rides.ts'
 import { link, lookup, registration, profile, resource } from '../src/fleet.ts'
 import { scrub } from '../src/scrub.ts'
+import { activityRow, offerTerms, voucherTerms } from '../src/savings.ts'
 import { accent, brandFill, contrast, onAccent, colors } from '../src/theme.ts'
 
 const route = { pickup: '25 Kent Ave, Brooklyn', dropoff: 'Newark airport', passengers: 2 }
@@ -320,4 +321,17 @@ test('codes are previewed before they are added, and refusals read as rider mess
   assert.equal((await api.wallet()).use_credit_on_rides, false)
   const off = (await api.prices(route, {})).options[0].savings
   assert.ok(!off.lines.some((l) => l.kind === 'credit'), 'the preference turns credit off')
+})
+
+test('offers, vouchers and activity read as plain terms', async () => {
+  const { api } = fixture()
+  const wallet = await api.wallet()
+  assert.match(offerTerms(wallet.offers[0]), /^2 left · up to \$9\.00 off · use by /)
+  const [first, where] = voucherTerms(wallet.vouchers[0]).split('\n')
+  assert.equal(first, '3 rides left · up to $40.00 a ride')
+  assert.equal(where, 'Newark airport, JFK airport · Mon–Fri 05:00–22:00')
+  const rows = wallet.activity.map((a) => activityRow(a, 'Harbor Cars'))
+  assert.deepEqual(rows.map((r) => r.amount), ['−$12.40', '+$5.00', '+5 rides', '+$7.86'])
+  assert.equal(rows[1].title, 'Support credit from Harbor Cars')
+  assert.equal(rows[2].title, 'Voucher added')
 })

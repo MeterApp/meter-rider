@@ -24,11 +24,19 @@ export default function Account() {
       {config && (
         <Tiles>
           <Tile icon={{ ios: 'person.crop.circle', android: 'account_circle' }} label="Profile" onPress={() => site(fleet, 'profile')} />
-          <Tile icon={{ ios: 'creditcard', android: 'credit_card' }} label="Wallet" onPress={wallet} />
+          <Tile icon={{ ios: 'creditcard', android: 'credit_card' }} label="Payment" onPress={wallet} />
           <Tile icon={{ ios: 'doc.text', android: 'request_quote' }} label="My quotes" onPress={() => site(fleet, 'quotes')} />
           <Tile icon={{ ios: 'questionmark.circle', android: 'help' }} label="Help" onPress={() => site(fleet, 'contact')} />
         </Tiles>
       )}
+      <Card>
+        <Row
+          icon={{ ios: 'wallet.pass', android: 'account_balance_wallet' }}
+          title="Wallet"
+          subtitle="Credit, offers and vouchers"
+          onPress={() => router.push('/wallet')}
+        />
+      </Card>
       <Section title="On this phone">
         <Card>
           <Row

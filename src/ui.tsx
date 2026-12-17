@@ -215,10 +215,13 @@ export function Row({
   accented,
   chevron = !!onPress,
   testID,
+  lines = 2,
 }: {
   icon?: IconName
   title: string
   subtitle?: string | null
+  /** Most lines the subtitle may take; terms with several parts need more. */
+  lines?: number
   trailing?: ReactNode
   onPress?: () => void
   /** For the add or create row at the end of a list. */
@@ -239,7 +242,7 @@ export function Row({
           {title}
         </Text>
         {!!subtitle && (
-          <Text numberOfLines={2} style={[type.subhead, styles.secondary]}>
+          <Text numberOfLines={lines} style={[type.subhead, styles.secondary]}>
             {subtitle}
           </Text>
         )}

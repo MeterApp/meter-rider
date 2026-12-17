@@ -21,6 +21,9 @@ type EventName =
   | 'link_opened'
   | 'wallet_opened'
   | 'payment_finished'
+  | 'wallet_loaded'
+  | 'code_redeemed'
+  | 'referral_shared'
 export const enabled = !!(config && dsn)
 if (enabled) {
   Sentry.init({
