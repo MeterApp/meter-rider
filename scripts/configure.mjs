@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
-import { profile, issuer, registration, uuid } from '../src/fleet.ts'
+import { profile, setupKey, issuer, registration, uuid } from '../src/fleet.ts'
 const {
   values,
   positionals: [input],
@@ -8,11 +8,12 @@ const {
   allowPositionals: true,
   options: { check: { type: 'boolean' }, id: { type: 'string' }, client: { type: 'string' } },
 })
-if (!input) throw Error('Usage: npm run configure -- FLEET_SLUG [--check] [--id com.company.rider]')
+if (!setupKey.safeParse(input).success)
+  throw Error('Usage: npm run configure -- RIDER_APP_KEY [--check] [--id com.company.rider]')
 const fleet = await profile(input, AbortSignal.timeout(15000))
 const identifier = values.id ?? 'co.meterapp.rider.f' + fleet.id.replaceAll('-', '')
 const body = registration(fleet.name, fleet.slug, identifier)
-console.log(fleet.name, '\nRider app key: rider_' + fleet.id, '\nCallback:', body.redirect_uris[0])
+console.log(fleet.name, '\nCallback:', body.redirect_uris[0])
 if (!values.check) {
   const prior = existsSync('rider.json') ? JSON.parse(readFileSync('rider.json', 'utf8')) : null
   let clientId =

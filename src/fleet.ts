@@ -3,13 +3,9 @@ export const origin = 'https://www.meterapp.co'
 export const resource = origin + '/api/mcp/rider'
 export const issuer = 'https://cjfmupwspycojnqyfxbx.supabase.co/auth/v1'
 export const uuid = z.uuid()
+export const setupKey = z.templateLiteral(['rider_pk_', uuid])
 export function lookup(value: string) {
-  if (value.startsWith('rider_')) return uuid.parse(value.slice(6))
-  return z
-    .string()
-    .max(100)
-    .regex(/^[a-z0-9][a-z0-9_-]*$/i)
-    .parse(value)
+  return z.union([setupKey, uuid]).parse(value)
 }
 export function link(url: string) {
   const u = new URL(url)
@@ -35,10 +31,12 @@ const profileSchema = z.object({
 export async function profile(input: string, signal?: AbortSignal) {
   const key = lookup(input)
   const res = await fetch(origin + '/api/rider/fleets/' + key + '/profile', { signal })
-  if (!res.ok) throw Error('Fleet unavailable')
+  if (!res.ok)
+    throw Error(
+      'Fleet unavailable. Check that the profile is published and copy the latest setup key from the dashboard.',
+    )
   const p = profileSchema.parse((await res.json()).profile)
-  if (uuid.safeParse(key).success ? p.fleet_id !== key : p.slug.toLowerCase() !== key.toLowerCase())
-    throw Error('Wrong fleet')
+  if (uuid.safeParse(key).success && p.fleet_id !== key) throw Error('Wrong fleet')
   const color = p.branding.primary_color
   const phone = p.contact_rules.dispatch_phone || p.contact_rules.contact_phone
   return {
