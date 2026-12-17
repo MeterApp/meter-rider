@@ -4,10 +4,10 @@
       "headline": "{{fleet}}, nur einen Tipp entfernt",
       "sub": "Buche unsere Autos und Fahrer in Sekunden, Tag und Nacht."
     },
-    "prices": {
-      "eyebrow": "Feste Preise",
-      "headline": "Den Fahrpreis vor der Buchung sehen",
-      "sub": "Preise von {{fleet_short}}, nicht von einem Algorithmus."
+    "book": {
+      "eyebrow": "Einfach buchen",
+      "headline": "Eine Fahrt in wenigen Tipps",
+      "sub": "Ziel eingeben, Auto wählen, fertig."
     },
     "drivers": {
       "eyebrow": "Unsere Fahrer",
@@ -17,7 +17,7 @@
     "fleet": {
       "eyebrow": "Unsere Flotte",
       "headline": "Ein Auto für jede Fahrt",
-      "sub": "Für jeden Tag, für die ganze Gruppe oder etwas mehr Komfort."
+      "sub": "Unsere eigenen Autos, sauber und bereit für deine nächste Fahrt."
     },
     "later": {
       "eyebrow": "Vorab buchen",
@@ -30,21 +30,16 @@
       "sub": "Anstehende Fahrten und Belege, alles beisammen."
     },
     "local": {
-      "headline": "Lokal unterwegs",
-      "sub": "Seit {{since}} in {{city}}. Jede Fahrt unterstützt ein lokales Unternehmen."
+      "headline": "Lokal unterstützen",
+      "sub": "Jede Fahrt unterstützt ein Unternehmen aus {{city}} und die Fahrer, die es bewegen."
     }
   },
   "callout": {
-    "top_rated": "Top bewertet",
-    "rides": "{{count}} Fahrten",
-    "driving_since": "Fährt seit {{year}}",
     "reserved": "Reserviert",
-    "receipt": "Beleg",
-    "total": "Gesamt",
-    "years": "Jahre in {{city}}",
-    "cars": "Autos im Einsatz",
-    "rating": "Bewertung",
-    "drivers": "{{count}} Fahrer aus der Region"
+    "local_driver": "Unterwegs in {{city}}",
+    "local_business": "Ein Unternehmen aus {{city}}",
+    "local_drivers": "Fahrer aus deiner Nachbarschaft",
+    "book_direct": "Direkt bei {{fleet_short}} gebucht"
   },
   "app": {
     "tab_home": "Start",
@@ -68,7 +63,6 @@
     "pickup": "Abholung",
     "destination": "Ziel",
     "seats": "{{count}} Sitze",
-    "fixed": "Festpreis",
     "choose_option": "{{ride}} wählen",
     "plan": "Fahrt planen",
     "current_location": "Aktueller Ort",

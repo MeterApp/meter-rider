@@ -1,77 +1,42 @@
 {
-  "$comment": "Sample fleet. Every value here can come from the fleet's Meter profile later: name, color, logo, city, cars, top drivers. Image paths are relative to this file or https URLs.",
+  "$comment": "Sample fleet. `rides` is the fleet's ride catalog as Meter's rider profile lists it (name, service_class, capacity). `vehicles` are the fleet's own cars (year, make, model, color, optional plate and image). One driver first name is enough. Image paths are relative to this file or https URLs.",
   "name": "Harbor Cars",
   "short": "Harbor",
   "color": "#F5B700",
   "logo": null,
   "city": "Brooklyn",
-  "since": 2009,
-  "cars_on_road": 120,
-  "driver_count": 86,
-  "rating": 4.9,
-  "currency": "USD",
-  "phone": "(718) 555-0142",
+  "livery": true,
   "rides": [
-    {
-      "name": "Standard",
-      "seats": 4,
-      "body": "sedan",
-      "paint": "#F2F2F0",
-      "livery": true,
-      "price": 62,
-      "image": null
-    },
-    {
-      "name": "XL",
-      "seats": 6,
-      "body": "suv",
-      "paint": "#2A2C30",
-      "livery": true,
-      "price": 84,
-      "image": null
-    },
-    {
-      "name": "Executive",
-      "seats": 4,
-      "body": "executive",
-      "paint": "#0D0E11",
-      "price": 108,
-      "image": null
-    },
-    {
-      "name": "Accessible",
-      "seats": 4,
-      "body": "van",
-      "paint": "#E6E8EB",
-      "livery": true,
-      "price": 62,
-      "image": null
-    }
+    { "name": "Sedan", "service_class": "standard", "capacity": 4 },
+    { "name": "Minivan", "service_class": "van", "capacity": 6 },
+    { "name": "Wheelchair accessible", "service_class": "accessible", "capacity": 4 }
   ],
-  "drivers": [
+  "vehicles": [
     {
-      "name": "Marcus",
-      "rating": 4.98,
-      "rides": 3214,
-      "since": 2014,
-      "car": "Toyota Camry",
+      "year": "2022",
+      "make": "Toyota",
+      "model": "Camry Hybrid",
+      "color": "White",
       "plate": "7XKC 221",
-      "photo": null
+      "image": null
     },
-    { "name": "Ana", "rating": 4.97, "rides": 2860, "since": 2016, "photo": null },
-    { "name": "Dev", "rating": 4.96, "rides": 2412, "since": 2018, "photo": null },
-    { "name": "Rosa", "rating": 4.95, "rides": 1980, "since": 2019, "photo": null },
-    { "name": "Kwame", "rating": 4.95, "rides": 1744, "since": 2020, "photo": null }
+    { "year": "2023", "make": "Toyota", "model": "Sienna", "color": "White", "image": null },
+    { "year": "2021", "make": "Toyota", "model": "Camry Hybrid", "color": "White", "image": null },
+    {
+      "year": "2022",
+      "make": "Ford",
+      "model": "Transit Connect",
+      "color": "Silver",
+      "image": null
+    },
+    { "year": "2020", "make": "Honda", "model": "Accord", "color": "Black", "image": null }
   ],
+  "drivers": [{ "name": "Marcus", "vehicle": 0, "photo": null }],
   "story": {
     "pickup": "212 Dean St",
     "dropoff": "JFK Terminal 4",
     "home": "212 Dean St",
     "work": "1 Hanson Pl",
-    "past": [
-      { "to": "Barclays Center", "price": 18 },
-      { "to": "LaGuardia Terminal B", "price": 54 },
-      { "to": "Prospect Park", "price": 14.5 }
-    ]
+    "past": ["Barclays Center", "LaGuardia Terminal B", "Prospect Park"]
   }
 }
