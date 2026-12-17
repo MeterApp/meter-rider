@@ -103,6 +103,7 @@ export default function WalletScreen() {
                     icon={{ ios: o.source === 'referral_reward' ? 'gift' : 'tag', android: o.source === 'referral_reward' ? 'redeem' : 'sell' }}
                     title={o.label}
                     subtitle={offerTerms(o)}
+                    lines={3}
                   />
                 ))}
               </Card>
@@ -119,6 +120,7 @@ export default function WalletScreen() {
                     icon={{ ios: 'ticket', android: 'confirmation_number' }}
                     title={'Paid by ' + v.organization_name}
                     subtitle={voucherTerms(v)}
+                    lines={4}
                   />
                 ))}
               </Card>

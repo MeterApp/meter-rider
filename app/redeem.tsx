@@ -89,7 +89,7 @@ export default function Redeem() {
           <Card>
             {found.offer && <Row icon={{ ios: 'tag', android: 'sell' }} title={found.offer.label} subtitle={offerTerms(found.offer)} />}
             {found.voucher && (
-              <Row icon={{ ios: 'ticket', android: 'confirmation_number' }} title={'Paid by ' + found.voucher.organization_name} subtitle={voucherTerms(found.voucher)} />
+              <Row icon={{ ios: 'ticket', android: 'confirmation_number' }} title={'Paid by ' + found.voucher.organization_name} subtitle={voucherTerms(found.voucher)} lines={4} />
             )}
             {found.referral && (
               <Row
