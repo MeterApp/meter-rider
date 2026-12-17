@@ -128,6 +128,9 @@ export default function WalletScreen() {
               <Message>Employers, hotels and event hosts can send you a voucher code that pays for set rides.</Message>
             )}
           </Section>
+          <Card>
+            <Row icon={{ ios: 'gift', android: 'redeem' }} title="Invite friends" subtitle="You both get a discount on rides" onPress={() => router.push('/referral')} />
+          </Card>
           {wallet.activity.length > 0 && (
             <Section title="Activity">
               <Card>

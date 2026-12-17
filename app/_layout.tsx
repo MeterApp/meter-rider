@@ -172,6 +172,7 @@ function ThemedStack() {
         <Stack.Screen name="places" options={{ title: 'Saved places' }} />
         <Stack.Screen name="wallet" options={{ title: 'Wallet' }} />
         <Stack.Screen name="redeem" options={{ title: 'Add a code' }} />
+        <Stack.Screen name="referral" options={{ title: 'Invite friends' }} />
       </Stack>
   )
 }
