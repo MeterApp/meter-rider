@@ -1,0 +1,18 @@
+appId: co.meterapp.rider.preview
+---
+- launchApp
+- tapOn: "Try preview"
+- waitForAnimationToEnd
+- tapOn: "Where to\\?"
+- waitForAnimationToEnd
+- tapOn: "See prices"
+- tapOn: ".*Standard.*"
+- scrollUntilVisible:
+    element: "Confirm preview ride"
+- tapOn: "Confirm preview ride"
+- assertVisible: "Preview ride added to Activity"
+- tapOn: "View activity"
+- tapOn: ".*Newark Liberty.*"
+- tapOn: "Review cancellation"
+- tapOn: "Confirm cancellation"
+- assertVisible: "Ride canceled"

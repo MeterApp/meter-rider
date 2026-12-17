@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Rider",
+    "slug": "meter-rider",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser",
+      [
+        "expo-location",
+        { "locationWhenInUsePermission": "Use your location to fill in your pickup address." }
+      ]
+    ]
+  }
+}

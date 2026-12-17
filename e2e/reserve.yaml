@@ -1,0 +1,23 @@
+appId: co.meterapp.rider.preview
+---
+- launchApp
+- tapOn: "Try preview"
+- waitForAnimationToEnd
+- tapOn: ".*Reserve for later.*"
+- waitForAnimationToEnd
+- tapOn: "See prices"
+- tapOn: ".*XL.*"
+- scrollUntilVisible:
+    element: "Confirm preview ride"
+- tapOn: "Confirm preview ride"
+- tapOn: "View activity"
+- assertVisible: ".*Newark Liberty.*"
+- tapOn: "Services"
+- tapOn: ".*Get a quote.*"
+- waitForAnimationToEnd
+- tapOn: "See prices"
+- tapOn: ".*Standard.*"
+- scrollUntilVisible:
+    element: "Request quote"
+- tapOn: "Request quote"
+- assertVisible: "Preview quote complete"

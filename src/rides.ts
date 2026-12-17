@@ -1,0 +1,152 @@
+import { MeterMcpClient } from '@meterapp/meter-sdk/client'
+import {
+  history as bookingPageSchema,
+  estimate as rideEstimateSchema,
+  ride as rideRequestWriteSchema,
+  status as rideStatusSchema,
+  quote as quoteRequestWriteSchema,
+  cancel as bookingCancellationWriteSchema,
+} from './contracts.ts'
+import { resource } from './fleet.ts'
+
+export type Route = {
+  pickup: string
+  dropoff: string
+  passengers: number
+  pickup_time?: string
+  stops?: string[]
+  service_type?: 'POINT_TO_POINT' | 'METERED'
+}
+export type Action = 'request_ride' | 'request_quote' | 'cancel_booking'
+export type Args = Route & { ride_option_id: string; notes?: string; promo_code?: string }
+const schema = {
+  estimate_ride: rideEstimateSchema,
+  request_ride: rideRequestWriteSchema,
+  request_quote: quoteRequestWriteSchema,
+  list_bookings: bookingPageSchema,
+  get_ride_status: rideStatusSchema,
+  cancel_booking: bookingCancellationWriteSchema,
+}
+type Output<K extends keyof typeof schema> = ReturnType<(typeof schema)[K]['parse']>
+export type Review = { action: Action; args: Record<string, unknown>; preview: Output<Action> }
+export function rider(
+  fleetId: string,
+  getToken: () => Promise<string>,
+  transport: typeof fetch = fetch,
+) {
+  const known = new Set<string>()
+  async function client() {
+    return new MeterMcpClient({
+      url: resource,
+      accessToken: await getToken(),
+      fetch: async (url, init) => {
+        const controller = new AbortController()
+        const timer = setTimeout(() => controller.abort(), 35000)
+        try {
+          return await transport(url, { ...init, signal: controller.signal })
+        } finally {
+          clearTimeout(timer)
+        }
+      },
+    })
+  }
+  async function call<K extends keyof typeof schema>(
+    name: K,
+    args: Record<string, unknown>,
+  ): Promise<Output<K>> {
+    const result = await (await client()).callTool(name, args)
+    if (result.isError) throw Error('Request refused')
+    return schema[name].parse(result.structuredContent) as Output<K>
+  }
+  const reviews = new WeakSet<Review>()
+  async function preview(action: Action, args: Record<string, unknown>) {
+    const response = await call(action, { ...args, dry_run: true })
+    if (!response.dry_run || response.applied || !response.proposal?.id)
+      throw Error('Missing preview')
+    if ('ride_request' in response && response.ride_request?.fleet_id !== fleetId)
+      throw Error('Unexpected fleet')
+    if ('quote_request' in response && response.quote_request?.fleet_id !== fleetId)
+      throw Error('Unexpected fleet')
+    const review = Object.freeze({ action, args: Object.freeze(args), preview: response })
+    reviews.add(review)
+    return review
+  }
+  return {
+    async supportsQuotes() {
+      const tools = await (await client()).listTools()
+      return tools.some((tool) => tool.name === 'request_quote')
+    },
+    async prices(route: Route) {
+      const result = await call('estimate_ride', { ...route, fleet_id: fleetId })
+      if (result.fleet_id !== fleetId) throw Error('Unexpected fleet')
+      return result
+    },
+    async activity() {
+      const result = await call('list_bookings', {
+        fleet_id: fleetId,
+        scope: 'rider',
+        status: ['pending', 'confirmed', 'in_progress', 'completed', 'canceled', 'pending_payment'],
+        limit: 50,
+      })
+      const bookings = result.items.filter((b) => b.fleet_id === fleetId)
+      for (const b of bookings) known.add(b.booking_id)
+      return bookings
+    },
+    async status(id: string) {
+      if (!known.has(id)) throw Error('Unknown ride')
+      const status = await call('get_ride_status', { booking_id: id })
+      if (status.booking_id !== id) throw Error('Wrong ride')
+      return status
+    },
+    cancel(id: string) {
+      if (!known.has(id)) throw Error('Unknown ride')
+      return preview('cancel_booking', { booking_id: id })
+    },
+    prepare(input: Args, quote: boolean) {
+      const { notes, promo_code, ...route } = input
+      return quote
+        ? preview('request_quote', {
+            ...route,
+            fleet_id: fleetId,
+            follow_up: true,
+            special_request: notes,
+          })
+        : preview('request_ride', { ...route, notes, promo_code, fleet_id: fleetId })
+    },
+    async confirm(review: Review) {
+      if (
+        !reviews.delete(review) ||
+        !review.preview.proposal ||
+        Date.parse(review.preview.proposal.expires_at) <= Date.now()
+      )
+        throw Error('Review again')
+      const result = await call(review.action, {
+        ...review.args,
+        dry_run: false,
+        proposal_id: review.preview.proposal.id,
+      })
+      if (result.dry_run || !result.applied) throw Error('Check activity')
+      if ('ride_request' in result) {
+        const trip = result.ride_request
+        if (
+          !trip ||
+          trip.fleet_id !== fleetId ||
+          trip.next_step === 'confirm' ||
+          (trip.next_step === 'send_checkout_link' ? !trip.action_link : !trip.booking_id)
+        )
+          throw Error('Check activity')
+      }
+      if (
+        'quote_request' in result &&
+        (result.quote_request?.fleet_id !== fleetId || !result.quote_request.quote_id)
+      )
+        throw Error('Check quotes')
+      if (
+        'booking_action' in result &&
+        result.booking_action?.booking_id !== review.args.booking_id
+      )
+        throw Error('Check cancellation')
+      return result
+    },
+  }
+}
