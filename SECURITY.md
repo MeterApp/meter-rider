@@ -2,7 +2,7 @@
 
 ## What a fleet key does
 
-`rider_<fleet UUID>` is a public, deterministic lookup key. Anyone with a public booking slug can derive it. The app checks that the returned fleet matches, submits that ID when requesting rides, requests only the rider's fleet-filtered history and checks the fleet on the response. It accepts a booking ID for details or cancellation only after seeing it in that history. Meter must authorize every action.
+`rider_pk_<random UUID>` is a public setup alias issued by a fleet owner. It resolves through the public rider profile endpoint. It may appear in request logs. Rotation stops future lookups by that alias. The compiled app retains the stable fleet ID and the OAuth client ID. The app checks that the returned fleet matches, submits that ID when requesting rides, requests only the rider's fleet-filtered history and checks the fleet on the response. It accepts a booking ID for details or cancellation only after seeing it in that history. Meter must authorize every action.
 
 A modified app can change those filters. **The key grants no privileges and cannot prove fleet ownership.** The OAuth grant belongs to the rider and can be broader than one fleet. Publish only builds you control. For an owner-verified distribution program, Meter would need to bind a verified app registration to the fleet, enforce that boundary and revocation on the server, and verify publishers. Rotating a public string in a mobile binary cannot do that.
 

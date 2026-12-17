@@ -22,14 +22,14 @@ With no rider.json, local builds open **Harbor Cars**, an offline preview. Choos
 
 ## Connect your fleet
 
-Use the slug from your Meter booking website. For example, if the page ends in /your-fleet/booking, replace your-fleet below with that slug.
+In your Meter fleet dashboard, open **Rider app → Generate key** as the fleet owner. Copy the public setup key in place of YOUR_RIDER_APP_KEY below. You can also copy the full commands from that page.
 
 ```sh
-npm run configure -- your-fleet --check
-npm run configure -- your-fleet --id com.yourcompany.rider
+npm run configure -- YOUR_RIDER_APP_KEY --check
+npm run configure -- YOUR_RIDER_APP_KEY --id com.yourcompany.rider
 ```
 
-The first command only reads the profile and prints a reusable **rider_…** key. The second registers a public OAuth client for this app and writes rider.json. A copied key works in place of the slug. Use a unique lowercase app identifier that you control. If omitted, the tool derives a development identifier from the fleet ID. Use only brands you're authorized to distribute.
+The first command checks the live fleet profile. The second registers a public OAuth client for this app and writes rider.json. Rotate the key on the dashboard to retire the old setup link. Existing installations keep working. Use a unique lowercase app identifier that you control. If omitted, the tool derives a development identifier from the fleet ID. Use only brands you're authorized to distribute.
 
 Keep rider.json with your build settings. Git ignores it and EAS includes it. Repeating setup for the same fleet and identifier reuses the client. To restore an existing registration on a different machine, copy the file or supply the same identifier and `--client PUBLIC_CLIENT_UUID`. The callback is exactly `com.yourcompany.rider://oauth` for that identifier. Setup never needs a fleet token or a Supabase secret. [See how access works](SECURITY.md).
 
@@ -50,7 +50,7 @@ Launch the rebuilt app and continue with Meter. **A configured build can create 
 - Activity shows the latest 50 fleet rides, including pending payments. Open a ride for status, driver details, manual refresh, available tracking, receipt and tip links, cancellation review or rebooking.
 - Saved destinations and pickup notes live on this phone until sign-out. Wallet, profile, quotes, hourly bookings and shuttle tickets use the fleet's hosted Meter pages. If the server does not advertise native quote requests, Get a quote opens the fleet’s hosted form. Browser pages can require separate sign-in. Sharing sends the public booking link without a referral reward.
 
-This is an English-language starter. Automated trusted-contact sharing, earned referral credits, push notifications, native shuttle ticketing, live maps and store publishing are outside this release. The public key does not add a fleet console, owner verification, app revocation or a separate authentication service.
+This is an English-language starter. Automated trusted-contact sharing, earned referral credits, push notifications, native shuttle ticketing, live maps and store publishing are outside this release. For managed publishing, see Rider app in your Meter dashboard. Your business retains its own store accounts and approval decisions.
 
 ## Development
 

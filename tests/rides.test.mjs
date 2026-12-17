@@ -27,7 +27,9 @@ function fixture(change = () => {}) {
 
 test('public key resolves to the immutable ID, callbacks use a public client', async (t) => {
   const id = 'a736420e-cce1-48a7-84a5-d3690d064108'
-  assert.equal(lookup('rider_' + id), id)
+  const alias = 'rider_pk_8ac83b93-91fe-4f17-bc0c-3080f1f08490'
+  assert.equal(lookup(alias), alias)
+  assert.throws(() => lookup('rider_' + id))
   for (const bad of ['rider_admin', '..', '../book', 'https://evil.test', 'a?x'])
     assert.throws(() => lookup(bad))
   const body = registration('Example', 'example', 'com.example.rider')
@@ -48,11 +50,15 @@ test('public key resolves to the immutable ID, callbacks use a public client', a
       },
     }),
   )
-  const fleet = await profile('example')
+  const fleet = await profile(alias)
+  assert.equal(fleet.id, id)
+  assert.ok(fetch.mock.calls[0].arguments[0].endsWith('/' + alias + '/profile'))
   assert.equal(fleet.logo, null)
   assert.equal(fleet.color, '#000000')
   await assert.rejects(profile('other'))
-  await assert.rejects(profile('rider_8ac83b93-91fe-4f17-bc0c-3080f1f08490'))
+  await assert.rejects(profile('8ac83b93-91fe-4f17-bc0c-3080f1f08490'))
+  fetch.mock.mockImplementation(async () => new Response(null, { status: 404 }))
+  await assert.rejects(profile(alias), /latest setup key/)
 })
 
 test('hosted checkout accepts only trusted Meter destinations', () => {
