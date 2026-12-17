@@ -2,7 +2,7 @@
   "slides": {
     "hero": {
       "headline": "{{fleet}}をワンタップで",
-      "sub": "車とドライバーを数秒で予約。昼も夜も。"
+      "sub": "車とドライバーを数秒で予約。昼でも夜でも。"
     },
     "book": {
       "eyebrow": "かんたん予約",
@@ -11,7 +11,7 @@
     },
     "drivers": {
       "eyebrow": "ドライバー",
-      "headline": "{{city}}屈指のドライバーと",
+      "headline": "{{city}}の腕利きドライバー",
       "sub": "近道を知り尽くした地元のプロ。"
     },
     "fleet": {
@@ -38,7 +38,7 @@
     "reserved": "予約済み",
     "local_driver": "{{city}}で乗務",
     "local_business": "{{city}}の地元企業",
-    "local_drivers": "近所のドライバー",
+    "local_drivers": "地元のドライバー",
     "book_direct": "{{fleet_short}}に直接予約"
   },
   "app": {
@@ -62,9 +62,9 @@
     "your_route": "ルート",
     "pickup": "乗車地",
     "destination": "目的地",
-    "seats": "{{count}}席",
+    "seats": "{{count}}人乗り",
     "choose_option": "{{ride}}を選ぶ",
-    "plan": "乗車を計画",
+    "plan": "配車の手配",
     "current_location": "現在地",
     "pickup_date": "乗車日",
     "pickup_time": "乗車時刻",
@@ -73,9 +73,9 @@
     "status_assigned": "ドライバー決定",
     "status_confirmed": "確定",
     "your_driver": "ドライバー",
-    "track": "乗車を追跡",
+    "track": "車の位置を確認",
     "upcoming": "予定",
-    "past": "過去",
+    "past": "履歴",
     "completed": "完了"
   }
 }

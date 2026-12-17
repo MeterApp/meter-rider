@@ -63,6 +63,7 @@
     "pickup": "Pickup",
     "destination": "Destination",
     "seats": "{{count}} seats",
+    "seats_one": "{{count}} seat",
     "choose_option": "Choose {{ride}}",
     "plan": "Plan your ride",
     "current_location": "Current location",

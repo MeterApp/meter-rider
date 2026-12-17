@@ -7,7 +7,7 @@
     "book": {
       "eyebrow": "حجز سهل",
       "headline": "احجز رحلة بلمسات قليلة",
-      "sub": "حدد وجهتك واختر سيارة، وانتهى الأمر."
+      "sub": "حدد وجهتك واختر سيارتك، وكل شيء جاهز."
     },
     "drivers": {
       "eyebrow": "سائقونا",
@@ -21,25 +21,25 @@
     },
     "later": {
       "eyebrow": "احجز مسبقاً",
-      "headline": "احجز رحلة المطار المبكرة الليلة",
+      "headline": "احجز الليلة رحلتك المبكرة إلى المطار",
       "sub": "اختر التاريخ والوقت، وسنكون هناك."
     },
     "activity": {
       "eyebrow": "النشاط",
       "headline": "كل رحلاتك في مكان واحد",
-      "sub": "الرحلات القادمة والإيصالات معاً."
+      "sub": "رحلاتك القادمة وإيصالاتك، كلها معاً."
     },
     "local": {
-      "headline": "ادعم المحلي",
-      "sub": "كل رحلة تدعم عملاً في {{city}} والسائقين الذين يحركونه."
+      "headline": "ادعم الأعمال المحلية",
+      "sub": "كل رحلة تدعم شركة محلية في {{city}} والسائقين الذين يقفون وراءها."
     }
   },
   "callout": {
     "reserved": "محجوز",
     "local_driver": "يقود في {{city}}",
-    "local_business": "عمل من {{city}}",
+    "local_business": "شركة من {{city}}",
     "local_drivers": "سائقون من حيّك",
-    "book_direct": "حجز مباشر مع {{fleet_short}}"
+    "book_direct": "احجز مباشرة مع {{fleet_short}}"
   },
   "app": {
     "tab_home": "الرئيسية",
@@ -51,18 +51,23 @@
     "saved_places": "الأماكن المحفوظة",
     "home": "المنزل",
     "work": "العمل",
-    "edit_places": "تعديل الأماكن",
+    "edit_places": "تعديل الأماكن المحفوظة",
     "services": "الخدمات",
     "see_all": "عرض الكل",
     "get_ride": "اطلب رحلة",
     "reserve": "احجز لاحقاً",
     "get_quote": "اطلب عرض سعر",
-    "call_dispatch": "اتصل بالمركز",
+    "call_dispatch": "اتصل بمكتب الحجز",
     "choose_ride": "اختر رحلة",
     "your_route": "مسارك",
     "pickup": "نقطة الانطلاق",
     "destination": "الوجهة",
     "seats": "{{count}} مقاعد",
+    "seats_one": "مقعد واحد",
+    "seats_two": "مقعدان",
+    "seats_few": "{{count}} مقاعد",
+    "seats_many": "{{count}} مقعدًا",
+    "seats_other": "{{count}} مقعد",
     "choose_option": "اختر {{ride}}",
     "plan": "خطط لرحلتك",
     "current_location": "موقعي الحالي",

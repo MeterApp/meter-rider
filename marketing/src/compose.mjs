@@ -16,6 +16,9 @@ const flatten = (obj, prefix = '', into = {}) => {
   }
   return into
 }
+// Plural forms sit beside their string as key_one, key_two, key_few, key_many or key_other, chosen by
+// Intl.PluralRules for a count; the plain key is the fallback.
+const PLURAL = /_(zero|one|two|few|many|other)$/
 const placeholders = (s) =>
   [...s.matchAll(/\{\{(\w+)\}\}/g)]
     .map((m) => m[1])
@@ -27,12 +30,27 @@ export function checkStrings(source, translated, code) {
   const en = flatten(source)
   if (code === 'en') return en
   const strings = flatten(translated)
-  const missing = Object.keys(en).filter(
-    (k) => typeof strings[k] !== 'string' || !strings[k].trim(),
-  )
-  const broken = Object.keys(en).filter(
-    (k) => !missing.includes(k) && placeholders(strings[k]) !== placeholders(en[k]),
-  )
+  // Languages pluralize differently, so only the plain keys are required.
+  const required = Object.keys(en).filter((k) => !PLURAL.test(k))
+  const missing = required.filter((k) => typeof strings[k] !== 'string' || !strings[k].trim())
+  // A plural form ("seats_many") must belong to a source key and use only its placeholders; it may drop
+  // the number, as Arabic does for one and two.
+  const plural = Object.keys(strings).filter((k) => PLURAL.test(k))
+  const broken = [
+    ...required.filter(
+      (k) => !missing.includes(k) && placeholders(strings[k]) !== placeholders(en[k]),
+    ),
+    ...plural.filter((k) => {
+      const base = k.replace(PLURAL, '')
+      const allowed = new Set(placeholders(en[base] ?? '').split(','))
+      return (
+        !(base in en) ||
+        placeholders(strings[k])
+          .split(',')
+          .some((p) => p && !allowed.has(p))
+      )
+    }),
+  ]
   if (missing.length || broken.length)
     throw Error(
       [
@@ -120,9 +138,12 @@ export function context({ fleet, strings, code, asset = (p) => p }) {
     fleet_short: esc(iso(fleet.short ?? fleet.name)),
     city: esc(iso(fleet.city)),
   }
-  const t = (key, params = {}) => {
+  const rules = new Intl.PluralRules(intl)
+  // `n` picks the plural form, if the language has one for it.
+  const t = (key, params = {}, n) => {
     if (!(key in strings)) throw Error(`No string "${key}" in translations/en.json`)
-    return esc(strings[key]).replace(/\{\{(\w+)\}\}/g, (_, ph) => {
+    const form = n == null ? null : `${key}_${rules.select(n)}`
+    return esc(strings[form] ?? strings[key]).replace(/\{\{(\w+)\}\}/g, (_, ph) => {
       const value = params[ph] ?? base[ph]
       if (value == null) throw Error(`"${key}" needs a value for {{${ph}}}`)
       return value
@@ -202,6 +223,14 @@ export const FIT_SCRIPT = `<script>
     if (!el) continue;
     const lines = () => Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight));
     if (!shrink([el], () => lines() > max, 0.76)) problems.push(sel + " takes " + lines() + " lines: " + el.textContent);
+  }
+  // The copy must also end clear of whatever sits below it (driver cards, the fleet list, the phone).
+  const copy = document.querySelector(".copy");
+  if (copy) {
+    const below = [...copy.parentElement.children].filter((el) => el !== copy && el.getBoundingClientRect().top > copy.getBoundingClientRect().top);
+    const gap = 24 * parseFloat(getComputedStyle(document.body).getPropertyValue("--f"));
+    const collides = () => below.some((el) => copy.getBoundingClientRect().bottom + gap > el.getBoundingClientRect().top);
+    if (!shrink([...copy.querySelectorAll("h1, p")], collides, 0.76)) problems.push("the copy runs into the slide below it: " + copy.querySelector("h1").textContent);
   }
   const tol = 2;
   for (const root of document.querySelectorAll("[data-fit-root]")) {
