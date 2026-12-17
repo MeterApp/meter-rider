@@ -73,6 +73,8 @@ export default function Plan() {
   const [chosen, choose] = useState<string>()
   // Wallet savings to use: omitted keys take the best; null turns one off.
   const [picks, setPicks] = useState<Picks>({})
+  // Whether the rider's credit pays for rides unless they switch it off here.
+  const [creditOn, setCreditOn] = useState(true)
   const [review, setReview] = useState<Review>()
   const [outcome, finish] = useState<{
     title: string
@@ -131,7 +133,11 @@ export default function Plan() {
     void run(
       'prices_loaded',
       async () => {
-        const estimate = await api.prices(route, quote ? undefined : picks)
+        const [estimate, wallet] = await Promise.all([
+          api.prices(route, quote ? undefined : picks),
+          quote ? null : api.wallet().catch(() => null),
+        ])
+        if (wallet) setCreditOn(wallet.use_credit_on_rides)
         setChoices({ route, estimate })
         const first =
           estimate.options.find((o) => o.recommended && o.bookable_here) ??
@@ -453,7 +459,9 @@ export default function Plan() {
               )}
             </View>
           </Section>
-          {option?.savings && <SavingsChoices savings={option.savings} picks={picks} onChange={busy ? undefined : reprice} />}
+          {option?.savings && (
+            <SavingsChoices savings={option.savings} picks={picks} credit={creditOn} onChange={busy ? undefined : reprice} />
+          )}
           <Section title={quote ? 'Message to the fleet' : 'Trip details'}>
             <Card>
               <Field label={quote ? 'Special request' : 'Note for driver'} placeholder={quote ? 'Special request' : 'Note for driver'} value={notes} onChangeText={setNotes} maxLength={500} />
@@ -650,32 +658,36 @@ function SavingsCard({ savings }: { savings: Savings }) {
   )
 }
 
-/** Savings on the chosen ride, with switches for what to use. */
+/** Savings on the chosen ride: a switch for each kind, then what's left to pay. */
 function SavingsChoices({
   savings,
   picks,
+  credit,
   onChange,
 }: {
   savings: Savings
   picks: Picks
+  /** The rider's saved choice for credit, used until they flip the switch here. */
+  credit: boolean
   onChange?: (next: Picks) => void
 }) {
-  const line = (kind: string) => savings.lines.find((l) => l.kind === kind)
   const set = (next: Picks) => onChange?.({ ...picks, ...next })
-  const voucher = line('voucher')
-  const offer = line('offer')
+  const off = (kind: string) => {
+    const line = savings.lines.find((l) => l.kind === kind)
+    return line ? line.label + ' · −' + money(line.amount_minor, savings.currency) : null
+  }
+  const paid = savings.amount_charged_minor === 0
   const vouchers = savings.vouchers_available > 0 || picks.voucher_id === null
   const offers = savings.offers_available > 0 || picks.offer_id === null
-  const credit = savings.credit_available_minor > 0
-  if (!vouchers && !offers && !credit) return null
+  const hasCredit = savings.credit_available_minor > 0
+  if (!vouchers && !offers && !hasCredit) return null
   return (
     <Section title="Savings" footer="Vouchers pay first, then one offer, then your fleet credit.">
-      {savings.total_savings_minor > 0 && <SavingsCard savings={savings} />}
       <Card>
         {vouchers && (
           <Toggle
             title="Use a voucher"
-            subtitle={voucher ? voucher.label : picks.voucher_id === null ? 'Paying personally' : 'None for this ride'}
+            subtitle={off('voucher') ?? (picks.voucher_id === null ? 'Paying yourself' : 'None for this ride')}
             value={picks.voucher_id !== null}
             disabled={!onChange}
             onChange={(on) => set({ voucher_id: on ? undefined : null })}
@@ -684,21 +696,22 @@ function SavingsChoices({
         {offers && (
           <Toggle
             title="Use an offer"
-            subtitle={offer ? offer.label : picks.offer_id === null ? 'Not using an offer' : 'None for this ride'}
+            subtitle={off('offer') ?? (picks.offer_id === null ? 'Not using an offer' : paid ? 'Not needed for this ride' : 'None for this ride')}
             value={picks.offer_id !== null}
             disabled={!onChange}
             onChange={(on) => set({ offer_id: on ? undefined : null })}
           />
         )}
-        {credit && (
+        {hasCredit && (
           <Toggle
             title="Use fleet credit"
-            subtitle={money(savings.credit_available_minor, savings.currency) + ' available'}
-            value={picks.use_credit ?? !!line('credit')}
+            subtitle={off('credit') ?? money(savings.credit_available_minor, savings.currency) + ' available'}
+            value={picks.use_credit ?? credit}
             disabled={!onChange}
             onChange={(on) => set({ use_credit: on })}
           />
         )}
+        <Row title="You pay" trailing={money(savings.amount_charged_minor, savings.currency)} />
       </Card>
     </Section>
   )

@@ -280,19 +280,28 @@ export function Toggle({
   disabled?: boolean
 }) {
   return (
-    <View style={styles.row}>
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={title}
+      accessibilityHint={subtitle ?? undefined}
+      accessibilityState={{ checked: value, disabled: !!disabled }}
+      disabled={disabled}
+      onPress={() => onChange(!value)}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={[type.body, styles.label]}>{title}</Text>
         {!!subtitle && <Text style={[type.subhead, styles.secondary]}>{subtitle}</Text>}
       </View>
       <Switch
-        accessibilityLabel={title}
+        accessible={false}
+        importantForAccessibility="no-hide-descendants"
         value={value}
         disabled={disabled}
         onValueChange={onChange}
         trackColor={{ true: colors.success, false: colors.raised }}
       />
-    </View>
+    </Pressable>
   )
 }
 
