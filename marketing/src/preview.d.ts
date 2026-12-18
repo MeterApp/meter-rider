@@ -9,7 +9,7 @@ export interface StoreKitForSlides {
     livery?: boolean
     rides: { name: string; service_class: string; capacity: number }[]
     vehicles?: {
-      year?: number | null
+      year?: number | string | null
       make: string
       model: string
       color?: string | null
