@@ -1,0 +1,32 @@
+{
+  "name": "@meterapp/rider-store-slides",
+  "version": "0.1.0",
+  "description": "The fleet rider app's App Store slides as HTML, from Meter's store kit.",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MeterApp/meter-rider.git",
+    "directory": "marketing"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/preview.d.ts",
+      "default": "./src/preview.mjs"
+    }
+  },
+  "files": [
+    "src/art.mjs",
+    "src/assets.mjs",
+    "src/color.mjs",
+    "src/compose.mjs",
+    "src/fleet.mjs",
+    "src/locales.mjs",
+    "src/preview.d.ts",
+    "src/preview.mjs",
+    "src/screens.mjs",
+    "src/slides.mjs",
+    "src/store-kit.mjs"
+  ]
+}
