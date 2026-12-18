@@ -28,6 +28,21 @@ python3 -m http.server 4173 --directory marketing
 
 Then open http://localhost:4173/studio.html.
 
+## In Meter's console
+
+The fleet's Rider app page in Meter draws its store preview from these same pages. `marketing/` is the package
+`@meterapp/rider-store-slides`, which Meter installs from this repository at a pinned commit:
+
+```js
+import { previewSlides } from '@meterapp/rider-store-slides'
+const { slides, width, height } = previewSlides({ kit, locale: 'de-DE', device: 'iphone-6.9' })
+// slides: [{ id: '01-hero', html }]: each a standalone page at width × height, as render.mjs screenshots it
+```
+
+It reads no files, so the CSS and translations reach it through `src/assets.mjs`. After editing `src/*.css` or
+`translations/`, run `node marketing/scripts/assets.mjs`; the tests fail while that file is stale. Bump the
+version in `marketing/package.json` when the slides change, then update the pinned commit in Meter.
+
 ## Render the PNGs
 
 Needs Google Chrome (or `CHROME_BIN`), nothing to install.
