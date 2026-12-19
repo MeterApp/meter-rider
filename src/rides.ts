@@ -11,6 +11,7 @@ import {
   referral as referralSchema,
   redemption as redemptionSchema,
   preferences as preferencesSchema,
+  type Area,
   type Place,
 } from './contracts.ts'
 import { resource } from './fleet.ts'
@@ -30,6 +31,25 @@ function locationArg(location: Location) {
   const { name, address, place_id, latitude, longitude } = location
   return { name, address, ...(place_id ? { place_id } : {}), latitude, longitude }
 }
+export type Point = { latitude: number; longitude: number }
+export type Search = { places: Place[]; area: Area | null }
+
+/** Searches the app sends in a minute, under Meter's limit of 10 per rider. */
+export const SEARCHES_PER_MINUTE = 8
+
+/** Straight-line distance in the rider's units, e.g. "0.9 mi" or "1.4 km". */
+export function distance(from: Point, to: Point, locale = Intl.NumberFormat().resolvedOptions().locale) {
+  const rad = (d: number) => (d * Math.PI) / 180
+  const a =
+    Math.sin(rad(to.latitude - from.latitude) / 2) ** 2 +
+    Math.cos(rad(from.latitude)) * Math.cos(rad(to.latitude)) * Math.sin(rad(to.longitude - from.longitude) / 2) ** 2
+  const km = 12742 * Math.asin(Math.sqrt(a))
+  const miles = /-(US|GB|LR|MM)\b/.test(locale)
+  const value = miles ? km / 1.609344 : km
+  const shown = value < 0.1 ? '<0.1' : value < 10 ? value.toFixed(1) : Math.round(value)
+  return { km, label: shown + (miles ? ' mi' : ' km') }
+}
+
 export type Route = {
   pickup: Location
   dropoff: Location
@@ -73,8 +93,12 @@ export function rider(
   transport: typeof fetch = fetch,
 ) {
   const known = new Set<string>()
-  const found = new Map<string, Place[]>()
+  const found = new Map<string, Search>()
   let searchPausedUntil = 0
+  // Meter allows 10 searches a minute per rider; stay under it so a long address
+  // never trips the limit and its minute-long pause.
+  const searched: number[] = []
+  let last: Search = { places: [], area: null }
   function routeArgs<T extends Route>(route: T) {
     return {
       ...route,
@@ -115,17 +139,23 @@ export function rider(
   }
   // Older Meter servers refuse arguments they don't know, so wallet savings are
   // sent only when the server lists the wallet tools.
-  let listed: Promise<Set<string>> | undefined
-  function has(tool: string) {
+  let listed: Promise<Map<string, Set<string>>> | undefined
+  function tools() {
     listed ??= client()
       .then((c) => c.listTools())
-      .then((tools) => new Set(tools.map((t) => t.name)))
+      .then(
+        (list) =>
+          new Map(list.map((t) => [t.name, new Set(Object.keys(t.inputSchema?.properties ?? {}))])),
+      )
       .catch((error) => {
         listed = undefined
         throw error
       })
-    return listed.then((names) => names.has(tool))
+    return listed
   }
+  const has = (tool: string) => tools().then((t) => t.has(tool))
+  /** Whether the server's tool takes this argument; older servers refuse unknown ones. */
+  const takes = (tool: string, arg: string) => tools().then((t) => !!t.get(tool)?.has(arg))
   const reviews = new WeakSet<Review>()
   async function preview(action: Action, args: Record<string, unknown>) {
     const response = await call(action, { ...args, dry_run: true })
@@ -141,19 +171,32 @@ export function rider(
   }
   const api = {
     /** Address suggestions through Meter's rider API; the app ships no maps key.
-     * Empty when the server refuses or rate-limits, so typing still works. */
-    async places(query: string): Promise<Place[]> {
+     * With the rider's position, search starts there; without it Meter guesses
+     * the area from the request's network. Empty when the server refuses or
+     * rate-limits, so typing still works. Past the per-minute budget it keeps
+     * the last results instead of asking again. */
+    async places(query: string, near?: Point | null): Promise<Search> {
       const key = query.trim().toLowerCase()
-      if (key.length < 4 || Date.now() < searchPausedUntil) return []
-      const cached = found.get(key)
-      if (cached) return cached
+      if (key.length < 3 || Date.now() < searchPausedUntil) return { places: [], area: null }
+      const point = near && (await takes('search_places', 'near').catch(() => false)) ? near : null
+      const id = point ? `${key}@${point.latitude.toFixed(2)},${point.longitude.toFixed(2)}` : key
+      const cached = found.get(id)
+      if (cached) return (last = cached)
+      while (searched.length && Date.now() - searched[0]! > 60000) searched.shift()
+      if (searched.length >= SEARCHES_PER_MINUTE) return last
+      searched.push(Date.now())
       try {
-        const result = await call('search_places', { query: query.trim(), limit: 5 })
-        found.set(key, result.places)
-        return result.places
+        const result = await call('search_places', {
+          query: query.trim(),
+          limit: 5,
+          ...(point ? { near: { latitude: point.latitude, longitude: point.longitude } } : {}),
+        })
+        const search = { places: result.places, area: result.area ?? null }
+        found.set(id, search)
+        return (last = search)
       } catch {
         searchPausedUntil = Date.now() + 60000
-        return []
+        return { places: [], area: null }
       }
     },
     supportsQuotes: () => has('request_quote'),

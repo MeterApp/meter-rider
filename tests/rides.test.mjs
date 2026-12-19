@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { previewTransport } from '../src/preview.ts'
-import { Refusal, rider } from '../src/rides.ts'
+import { distance, Refusal, rider, SEARCHES_PER_MINUTE } from '../src/rides.ts'
 import { link, lookup, registration, profile, resource } from '../src/fleet.ts'
 import { scrub } from '../src/scrub.ts'
 import { activityRow, offerTerms, voucherTerms } from '../src/savings.ts'
@@ -197,14 +197,61 @@ test('picked places are priced as exact points and search fails quietly', async 
       return Response.json({ jsonrpc: '2.0', id: request.id, error: { code: -32000, message: 'Too many' } })
     return previewTransport()(_, init)
   })
-  assert.deepEqual(await api.places('Newark airport'), [])
-  assert.deepEqual(await api.places('Newark airport again'), [], 'paused after a refusal')
+  const none = { places: [], area: null }
+  assert.deepEqual(await api.places('Newark airport'), none)
+  assert.deepEqual(await api.places('Newark airport again'), none, 'paused after a refusal')
   assert.equal(calls.filter((c) => c.name === 'search_places').length, 1)
   const place = { name: 'EWR', address: 'EWR, Newark, NJ', place_id: 'p1', latitude: 40.69, longitude: -74.17 }
   await api.prices({ pickup: '25 Kent Ave, Brooklyn', dropoff: place, passengers: 1 })
   const estimate = calls.find((c) => c.name === 'estimate_ride').arguments
   assert.deepEqual(estimate.dropoff, { name: 'EWR', address: 'EWR, Newark, NJ', place_id: 'p1', latitude: 40.69, longitude: -74.17 })
   assert.equal(estimate.pickup, '25 Kent Ave, Brooklyn')
+})
+
+test('search starts at the rider when the server takes a position, and says where it looked', async () => {
+  const here = { latitude: 40.7222, longitude: -73.9625 }
+  const { api, requests } = fixture()
+  const near = await api.places('tac', here)
+  assert.deepEqual(near.area, { label: 'Williamsburg', approximate: false })
+  assert.deepEqual(requests.find((r) => r.name === 'search_places').arguments.near, here)
+  const anywhere = await api.places('Kent')
+  assert.deepEqual(anywhere.area, { label: 'Brooklyn, NY', approximate: true }, 'without a position Meter guesses from the network')
+  assert.equal((await api.places('ke')).places.length, 0, 'two letters are too little to search')
+
+  const calls = []
+  const mock = previewTransport()
+  const older = rider('preview', async () => 'test', async (url, init) => {
+    const body = JSON.parse(init.body)
+    calls.push(body)
+    if (body.method === 'tools/list')
+      return Response.json({ jsonrpc: '2.0', id: body.id, result: { tools: [{ name: 'search_places', inputSchema: { type: 'object', properties: { query: {} } } }] } })
+    return mock(url, init)
+  })
+  assert.ok((await older.places('Kent', here)).places.length > 0)
+  const sent = calls.find((c) => c.params?.name === 'search_places').params.arguments
+  assert.ok(!('near' in sent), 'an older server refuses unknown arguments')
+})
+
+test('typing a street address finds it and never trips Meter\'s search limit', async () => {
+  const { api, requests } = fixture()
+  const address = '1250 Broadway, New York'
+  let last
+  for (let n = 3; n <= address.length; n++) last = await api.places(address.slice(0, n))
+  const sent = requests.filter((r) => r.name === 'search_places').length
+  assert.equal(sent, SEARCHES_PER_MINUTE, 'stays under the 10 a minute Meter allows')
+  assert.ok(SEARCHES_PER_MINUTE < 10)
+  assert.equal(last.places[0]?.name, '1250 Broadway', 'keeps the last results once the budget is spent')
+  await api.places('broadway 1250')
+  assert.equal(requests.filter((r) => r.name === 'search_places').length, sent, 'no new search within the minute')
+  assert.equal((await api.places('1250 broad')).places[0]?.name, '1250 Broadway', 'an earlier search still answers from memory')
+})
+
+test('distances read in the rider\'s units', () => {
+  const a = { latitude: 40.7222, longitude: -73.9625 }
+  const b = { latitude: 40.7316, longitude: -74.0029 }
+  assert.equal(distance(a, b, 'en-US').label, '2.2 mi')
+  assert.equal(distance(a, b, 'de-DE').label, '3.6 km')
+  assert.equal(distance(a, a, 'en-GB').label, '<0.1 mi')
 })
 
 test('a refusal shows Meter\'s rider message without the hint for AI agents', async () => {

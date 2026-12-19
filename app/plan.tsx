@@ -1,11 +1,10 @@
 import DateTimePicker from '@expo/ui/community/datetime-picker'
 import { router, useLocalSearchParams, Stack } from 'expo-router'
-import * as Location from 'expo-location'
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Keyboard, Platform, Pressable, Text, View } from 'react-native'
 import { config } from '../src/auth'
-import { address, money, type Estimate, type Place, type Savings } from '../src/contracts'
-import { locationLabel, Refusal, type Location as Spot, type Picks, type Review, type Route } from '../src/rides'
+import { address, money, type Area, type Estimate, type Savings } from '../src/contracts'
+import { distance, locationLabel, Refusal, type Location as Spot, type Picks, type Point, type Review, type Route, type Search } from '../src/rides'
 import { payBooking } from '../src/payments'
 import { open, site, useOperation, useSession } from '../src/session'
 import { track } from '../src/telemetry'
@@ -16,7 +15,9 @@ import {
   Chip,
   Detail,
   Field,
+  type FieldHandle,
   Icon,
+  MapContext,
   Message,
   Row,
   Screen,
@@ -24,25 +25,28 @@ import {
   Toggle,
   useTheme,
 } from '../src/ui'
+import { useHere } from '../src/where'
 
 type Slot = 'pickup' | 'stop' | 'dropoff'
 
-/** Suggestions for the field being typed in, after the rider pauses. */
-function useSuggestions(query: string, active: boolean) {
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** Suggestions for the field being typed in, after the rider pauses, centred on `near` when known. */
+function useSuggestions(query: string, active: boolean, near: Point | null) {
   const { api } = useSession()
-  const [list, setList] = useState<Place[]>([])
+  const [search, setSearch] = useState<Search>({ places: [], area: null })
   useEffect(() => {
-    if (!active || query.trim().length < 4) return setList([])
+    if (!active || query.trim().length < 3) return setSearch({ places: [], area: null })
     let live = true
     const timer = setTimeout(() => {
-      void api.places(query).then((places) => live && setList(places))
-    }, 600)
+      void api.places(query, near).then((found) => live && setSearch(found))
+    }, 450)
     return () => {
       live = false
       clearTimeout(timer)
     }
-  }, [api, query, active])
-  return list
+  }, [api, query, active, near])
+  return search
 }
 
 export default function Plan() {
@@ -60,8 +64,17 @@ export default function Plan() {
   })
   const [showStop, setShowStop] = useState(false)
   const [focus, setFocus] = useState<Slot>()
-  const typed = focus ? spots[focus] : ''
-  const suggestions = useSuggestions(typeof typed === 'string' ? typed : '', !!focus)
+  // Until the rider edits a field it just focused, the picker shows where to start, not a search for its old text.
+  const [edited, setEdited] = useState(false)
+  const typed = focus && edited ? spots[focus] : ''
+  const { here, request } = useHere()
+  const atHere = here.status === 'on' && spots.pickup === here.place
+  const search = useSuggestions(typeof typed === 'string' ? typed : '', !!focus, here.status === 'on' ? here.place : null)
+  // The area Meter last searched around, kept for the map card between searches.
+  const [area, setArea] = useState<Area | null>(null)
+  useEffect(() => {
+    if (search.area) setArea(search.area)
+  }, [search.area])
   const [notes, setNotes] = useState(quote ? '' : note)
   const [promo, setPromo] = useState('')
   const [later, schedule] = useState(mode === 'later')
@@ -86,29 +99,23 @@ export default function Plan() {
   const { busy, run } = useOperation()
   const set = (slot: Slot, value: Spot) => setSpots((s) => ({ ...s, [slot]: value }))
   const scroll = useRef(null)
+  // iOS puts the caret where a filled field is tapped, ignoring selectTextOnFocus; select the text after the tap lands.
+  const fields = useRef<Partial<Record<Slot, FieldHandle | null>>>({})
 
-  function locate() {
-    void run(
-      'location_requested',
-      async () => {
-        if ((await Location.requestForegroundPermissionsAsync()).status !== 'granted') {
-          Alert.alert('Enter your pickup instead', 'You can book without location access.')
-          return
-        }
-        const { coords } = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.High,
-        })
-        const [result] = await Location.reverseGeocodeAsync(coords)
-        const label =
-          result?.formattedAddress ||
-          [result?.streetNumber, result?.street, result?.city, result?.region]
-            .filter(Boolean)
-            .join(' ')
-        if (!label) throw Error('Missing address')
-        set('pickup', label)
-      },
-      'Couldn’t find your address. Enter it manually.',
-    )
+  // Once the rider's position is known, it is the pickup unless they typed one.
+  useEffect(() => {
+    if (here.status === 'on' && !locationLabel(spots.pickup)) set('pickup', here.place)
+  }, [here])
+  function close() {
+    setFocus(undefined)
+    Keyboard.dismiss()
+  }
+  function pickupHere() {
+    if (here.status === 'on') {
+      set('pickup', here.place)
+      return close()
+    }
+    void run('location_requested', request, 'Couldn’t find your location. Enter your pickup instead.')
   }
   function prices() {
     const text = (s: Spot) => locationLabel(s).trim()
@@ -476,16 +483,62 @@ export default function Plan() {
   }
 
   const slots: { slot: Slot; placeholder: string; dot: 'circle' | 'square' | 'small' }[] = [
-    { slot: 'pickup', placeholder: 'Pickup address', dot: 'circle' },
+    { slot: 'pickup', placeholder: 'Street address or place', dot: 'circle' },
     ...(showStop ? [{ slot: 'stop' as const, placeholder: 'Add a stop', dot: 'small' as const }] : []),
     { slot: 'dropoff', placeholder: 'Where to?', dot: 'square' },
   ]
+  const shown = (slot: Slot) => {
+    if (slot === 'pickup' && atHere) return 'Current location'
+    const v = spots[slot]
+    return typeof v === 'string' ? v : v.name
+  }
+  const query = typeof typed === 'string' ? typed.trim() : ''
+  const pick = (place: Spot) => {
+    if (focus) set(focus, place)
+    close()
+  }
+  const near = here.status === 'on' ? here.place : null
+  const results = search.places
+    .map((p) => ({ place: p, away: near ? distance(near, p) : null }))
+    .sort((a, b) => (a.away && b.away ? a.away.km - b.away.km : 0))
+  const lookingAt =
+    here.status === 'on'
+      ? `Nearest to you first · ${here.area}`
+      : area
+        ? `Around ${area.label}${area.approximate ? ' · approximate' : ''}`
+        : null
+  const precise = (
+    <Chip
+      tone="link"
+      icon={{ ios: 'location.fill', android: 'my_location' }}
+      label={here.status === 'off' && here.blocked ? 'Turn on in Settings' : 'Use precise location'}
+      onPress={busy ? undefined : pickupHere}
+    />
+  )
+
   return (
     <>
-      <Stack.Screen options={{ title, gestureEnabled: !busy, headerBackVisible: !busy }} />
+      <Stack.Screen
+        options={{
+          title,
+          gestureEnabled: !busy,
+          headerBackVisible: !busy,
+          headerRight: focus
+            ? () => (
+                <Pressable accessibilityRole="button" hitSlop={10} onPress={close}>
+                  <Text style={[type.headline, { color: accent }]}>Done</Text>
+                </Pressable>
+              )
+            : undefined,
+        }}
+      />
       <Screen
         header
-        footer={<Button testID="prices" busy={busy} busyLabel="Checking prices…" label="See prices" onPress={prices} />}
+        footer={
+          focus ? undefined : (
+            <Button testID="prices" busy={busy} busyLabel="Checking prices…" label="See prices" onPress={prices} />
+          )
+        }
       >
         {!config && <Message>Preview · No payment or dispatch</Message>}
         <View ref={scroll} style={{ flexDirection: 'row', gap: 12, paddingVertical: 4, paddingLeft: 14, paddingRight: 8, borderRadius: 18, backgroundColor: colors.surface }}>
@@ -499,18 +552,40 @@ export default function Plan() {
           </View>
           <View style={{ flex: 1 }}>
             {slots.map((s, i) => (
-              <View key={s.slot} style={{ borderTopWidth: i ? 0.5 : 0, borderTopColor: colors.separator }}>
+              <View
+                key={s.slot}
+                style={{
+                  borderTopWidth: i ? 0.5 : 0,
+                  borderTopColor: colors.separator,
+                  borderRadius: 12,
+                  backgroundColor: focus === s.slot ? colors.raised : undefined,
+                }}
+              >
                 <Field
                   label={s.slot === 'pickup' ? 'Pickup' : s.slot === 'stop' ? 'Stop' : 'Destination'}
                   placeholder={s.placeholder}
-                  value={(() => { const v = spots[s.slot]; return typeof v === 'string' ? v : v.name })()}
-                  onChangeText={(text) => set(s.slot, text)}
-                  onFocus={() => setFocus(s.slot)}
+                  value={shown(s.slot)}
+                  onChangeText={(text) => {
+                    setEdited(true)
+                    set(s.slot, text)
+                  }}
+                  ref={(input) => {
+                    fields.current[s.slot] = input
+                  }}
+                  onFocus={() => {
+                    setEdited(false)
+                    setFocus(s.slot)
+                    const length = shown(s.slot).length
+                    if (length) setTimeout(() => fields.current[s.slot]?.setSelection(0, length), 80)
+                  }}
+                  clearButtonMode="while-editing"
+                  onSubmitEditing={close}
+                  selectTextOnFocus
                   autoFocus={s.slot === 'dropoff' && !locationLabel(spots.dropoff) && !!locationLabel(spots.pickup)}
                   returnKeyType="done"
                   maxLength={300}
                   autoCorrect={false}
-                  style={{ paddingHorizontal: 4 }}
+                  style={{ paddingHorizontal: 8, ...(s.slot === 'pickup' && atHere ? { color: colors.link } : {}) }}
                 />
               </View>
             ))}
@@ -522,47 +597,105 @@ export default function Plan() {
           )}
         </View>
 
-        {focus && suggestions.length > 0 && (
-          <Card>
-            {suggestions.map((p) => (
-              <Row
-                key={p.place_id ?? p.address}
-                icon={{ ios: 'mappin.and.ellipse', android: 'location_on' }}
-                title={p.name}
-                subtitle={p.address === p.name ? null : p.address.replace(p.name + ', ', '')}
-                chevron={false}
-                onPress={() => {
-                  set(focus, p)
-                  setFocus(undefined)
-                  Keyboard.dismiss()
-                }}
-              />
-            ))}
-          </Card>
+        {focus && query.length >= 3 && (
+          <View style={{ gap: 8 }}>
+            {lookingAt && (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 4 }}>
+                <Icon name={{ ios: near ? 'location.fill' : 'circle.dashed', android: near ? 'my_location' : 'radio_button_unchecked' }} size={12} color={near ? colors.link : colors.secondary} />
+                <Text style={[type.footnote, { color: colors.secondary }]}>{lookingAt}</Text>
+              </View>
+            )}
+            <Card>
+              {results.map(({ place: p, away }) => (
+                <Row
+                  key={p.place_id ?? p.address}
+                  icon={{ ios: 'mappin.and.ellipse', android: 'location_on' }}
+                  title={p.name}
+                  match={query}
+                  caption={away?.label}
+                  subtitle={p.address === p.name ? null : p.address.replace(p.name + ', ', '')}
+                  chevron={false}
+                  onPress={() => pick(p)}
+                />
+              ))}
+              {!results.some((r) => sameText(r.place.address, query) || sameText(r.place.name, query)) && (
+                <Row
+                  icon={{ ios: 'text.cursor', android: 'edit_location' }}
+                  title={`Use “${query}”`}
+                  subtitle="Meter finds the exact spot when you see prices."
+                  chevron={false}
+                  onPress={() => pick(query)}
+                />
+              )}
+            </Card>
+          </View>
         )}
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {config && focus !== 'dropoff' && (
-            <Chip tone="link" icon={{ ios: 'location.fill', android: 'my_location' }} label="Current location" onPress={busy ? undefined : locate} />
-          )}
-          <Chip
-            icon={{ ios: later ? 'calendar' : 'clock', android: later ? 'calendar_month' : 'schedule' }}
-            label={later ? 'Later' : 'Now'}
-            accessibilityLabel={later ? 'Pickup later. Switch to now' : 'Pickup now. Switch to later'}
-            onPress={() => schedule(!later)}
-          />
-          <Stepper count={count} onChange={setCount} />
-          {fleet.rides.some((r) => r.service_type === 'METERED') && (
-            <Chip
-              tone={metered ? 'accent' : 'neutral'}
-              icon={{ ios: 'gauge.with.needle', android: 'speed' }}
-              label="Metered"
-              onPress={() => setMetered(!metered)}
-            />
-          )}
-        </View>
+        {focus && query.length < 3 && (
+          <>
+            {focus === 'pickup' && near && !atHere && (
+              <Card>
+                <Row
+                  icon={{ ios: 'location.fill', android: 'my_location' }}
+                  title="Current location"
+                  subtitle={near.address}
+                  chevron={false}
+                  onPress={() => pick(near)}
+                />
+              </Card>
+            )}
+            {here.status === 'on' ? (
+              <MapContext mark="precise" title={`Near ${here.area}`} subtitle="Places closest to you come first." />
+            ) : here.status === 'checking' ? (
+              <MapContext mark="none" title="Finding where you are…" subtitle="You can type an address now." />
+            ) : area ? (
+              <MapContext
+                mark={area.approximate ? 'approximate' : 'precise'}
+                title={`Around ${area.label}`}
+                subtitle={area.approximate ? 'Approximate, from your network. Search starts here.' : 'Search starts here.'}
+                action={precise}
+              />
+            ) : (
+              <MapContext
+                mark="none"
+                title="Location is off"
+                subtitle="Turn it on to see the closest places first, or type an address."
+                action={precise}
+              />
+            )}
+            {places.length > 0 && (
+              <Section title="Saved places">
+                <Card>
+                  {places.map((p) => (
+                    <Row key={p} icon={{ ios: 'star.fill', android: 'star' }} title={p.split(',')[0]!} subtitle={p.split(',').slice(1).join(',').trim() || null} chevron={false} onPress={() => pick(p)} />
+                  ))}
+                </Card>
+              </Section>
+            )}
+          </>
+        )}
 
-        {later && (
+        {!focus && (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip
+              icon={{ ios: later ? 'calendar' : 'clock', android: later ? 'calendar_month' : 'schedule' }}
+              label={later ? 'Later' : 'Now'}
+              accessibilityLabel={later ? 'Pickup later. Switch to now' : 'Pickup now. Switch to later'}
+              onPress={() => schedule(!later)}
+            />
+            <Stepper count={count} onChange={setCount} />
+            {fleet.rides.some((r) => r.service_type === 'METERED') && (
+              <Chip
+                tone={metered ? 'accent' : 'neutral'}
+                icon={{ ios: 'gauge.with.needle', android: 'speed' }}
+                label="Metered"
+                onPress={() => setMetered(!metered)}
+              />
+            )}
+          </View>
+        )}
+
+        {!focus && later && (
           <Card>
             {Platform.OS === 'ios' ? (
               <View style={{ paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -578,15 +711,6 @@ export default function Plan() {
           </Card>
         )}
 
-        {!focus && places.length > 0 && !locationLabel(spots.dropoff) && (
-          <Section title="Saved places">
-            <Card>
-              {places.map((p) => (
-                <Row key={p} icon={{ ios: 'star.fill', android: 'star' }} title={p.split(',')[0]!} subtitle={p.split(',').slice(1).join(',').trim() || null} chevron={false} onPress={() => set('dropoff', p)} />
-              ))}
-            </Card>
-          </Section>
-        )}
         {picker && (
           <DateTimePicker
             mode={picker}
