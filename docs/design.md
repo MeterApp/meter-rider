@@ -33,9 +33,11 @@ The app follows stock iOS dark mode. Black backgrounds, grouped cards and a sing
 ## Address search
 
 - Tapping an address field turns the plan screen into a full-screen picker. The route card stays on top, the rest of the form and the primary button step aside, and "Done" in the header (or Return) closes it. Picking a place closes it too.
+- Tapping a filled field selects its text, so typing replaces it, and iOS shows its clear button while editing.
 - Before the rider types, the picker shows where search is looking (`MapContext`), then saved places. For pickup it also offers Current location.
-- Fields suggest places after 2 characters and a 350 ms pause. Results show the typed text in bold, and their distance when the rider's position is known, nearest first. A picked place keeps its coordinates and shows its name.
-- The suggestions come from Meter's `search_places` tool, so the app needs no maps key. If search is refused or rate-limited, the field keeps working as plain text for a minute before searching again.
+- Fields suggest places and street addresses after 3 characters and a 450 ms pause. Results show the typed text in bold, and their distance when the rider's position is known, nearest first. A picked place keeps its coordinates and shows its name.
+- The last row is always "Use “what you typed”" unless a result already matches it exactly, so a street address search doesn't find can still be chosen. Meter works out where it is when the rider sees prices.
+- The suggestions come from Meter's `search_places` tool, so the app needs no maps key. Meter allows 10 searches a minute per rider, and an address takes many keystrokes, so the app sends at most 8 a minute and keeps showing the last results past that. If search is refused anyway, the field keeps working as plain text for a minute before searching again.
 
 ### Location on and off
 

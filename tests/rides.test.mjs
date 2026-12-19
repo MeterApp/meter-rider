@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { previewTransport } from '../src/preview.ts'
-import { distance, Refusal, rider } from '../src/rides.ts'
+import { distance, Refusal, rider, SEARCHES_PER_MINUTE } from '../src/rides.ts'
 import { link, lookup, registration, profile, resource } from '../src/fleet.ts'
 import { scrub } from '../src/scrub.ts'
 import { activityRow, offerTerms, voucherTerms } from '../src/savings.ts'
@@ -211,12 +211,12 @@ test('picked places are priced as exact points and search fails quietly', async 
 test('search starts at the rider when the server takes a position, and says where it looked', async () => {
   const here = { latitude: 40.7222, longitude: -73.9625 }
   const { api, requests } = fixture()
-  const near = await api.places('ta', here)
+  const near = await api.places('tac', here)
   assert.deepEqual(near.area, { label: 'Williamsburg', approximate: false })
   assert.deepEqual(requests.find((r) => r.name === 'search_places').arguments.near, here)
   const anywhere = await api.places('Kent')
   assert.deepEqual(anywhere.area, { label: 'Brooklyn, NY', approximate: true }, 'without a position Meter guesses from the network')
-  assert.equal((await api.places('k')).places.length, 0, 'one letter is too little to search')
+  assert.equal((await api.places('ke')).places.length, 0, 'two letters are too little to search')
 
   const calls = []
   const mock = previewTransport()
@@ -230,6 +230,20 @@ test('search starts at the rider when the server takes a position, and says wher
   assert.ok((await older.places('Kent', here)).places.length > 0)
   const sent = calls.find((c) => c.params?.name === 'search_places').params.arguments
   assert.ok(!('near' in sent), 'an older server refuses unknown arguments')
+})
+
+test('typing a street address finds it and never trips Meter\'s search limit', async () => {
+  const { api, requests } = fixture()
+  const address = '1250 Broadway, New York'
+  let last
+  for (let n = 3; n <= address.length; n++) last = await api.places(address.slice(0, n))
+  const sent = requests.filter((r) => r.name === 'search_places').length
+  assert.equal(sent, SEARCHES_PER_MINUTE, 'stays under the 10 a minute Meter allows')
+  assert.ok(SEARCHES_PER_MINUTE < 10)
+  assert.equal(last.places[0]?.name, '1250 Broadway', 'keeps the last results once the budget is spent')
+  await api.places('broadway 1250')
+  assert.equal(requests.filter((r) => r.name === 'search_places').length, sent, 'no new search within the minute')
+  assert.equal((await api.places('1250 broad')).places[0]?.name, '1250 Broadway', 'an earlier search still answers from memory')
 })
 
 test('distances read in the rider\'s units', () => {

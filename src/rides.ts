@@ -34,6 +34,9 @@ function locationArg(location: Location) {
 export type Point = { latitude: number; longitude: number }
 export type Search = { places: Place[]; area: Area | null }
 
+/** Searches the app sends in a minute, under Meter's limit of 10 per rider. */
+export const SEARCHES_PER_MINUTE = 8
+
 /** Straight-line distance in the rider's units, e.g. "0.9 mi" or "1.4 km". */
 export function distance(from: Point, to: Point, locale = Intl.NumberFormat().resolvedOptions().locale) {
   const rad = (d: number) => (d * Math.PI) / 180
@@ -92,6 +95,10 @@ export function rider(
   const known = new Set<string>()
   const found = new Map<string, Search>()
   let searchPausedUntil = 0
+  // Meter allows 10 searches a minute per rider; stay under it so a long address
+  // never trips the limit and its minute-long pause.
+  const searched: number[] = []
+  let last: Search = { places: [], area: null }
   function routeArgs<T extends Route>(route: T) {
     return {
       ...route,
@@ -166,23 +173,27 @@ export function rider(
     /** Address suggestions through Meter's rider API; the app ships no maps key.
      * With the rider's position, search starts there; without it Meter guesses
      * the area from the request's network. Empty when the server refuses or
-     * rate-limits, so typing still works. */
+     * rate-limits, so typing still works. Past the per-minute budget it keeps
+     * the last results instead of asking again. */
     async places(query: string, near?: Point | null): Promise<Search> {
       const key = query.trim().toLowerCase()
-      if (key.length < 2 || Date.now() < searchPausedUntil) return { places: [], area: null }
+      if (key.length < 3 || Date.now() < searchPausedUntil) return { places: [], area: null }
       const point = near && (await takes('search_places', 'near').catch(() => false)) ? near : null
       const id = point ? `${key}@${point.latitude.toFixed(2)},${point.longitude.toFixed(2)}` : key
       const cached = found.get(id)
-      if (cached) return cached
+      if (cached) return (last = cached)
+      while (searched.length && Date.now() - searched[0]! > 60000) searched.shift()
+      if (searched.length >= SEARCHES_PER_MINUTE) return last
+      searched.push(Date.now())
       try {
         const result = await call('search_places', {
           query: query.trim(),
-          limit: 6,
+          limit: 5,
           ...(point ? { near: { latitude: point.latitude, longitude: point.longitude } } : {}),
         })
         const search = { places: result.places, area: result.area ?? null }
         found.set(id, search)
-        return search
+        return (last = search)
       } catch {
         searchPausedUntil = Date.now() + 60000
         return { places: [], area: null }

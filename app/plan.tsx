@@ -15,6 +15,7 @@ import {
   Chip,
   Detail,
   Field,
+  type FieldHandle,
   Icon,
   MapContext,
   Message,
@@ -28,16 +29,18 @@ import { useHere } from '../src/where'
 
 type Slot = 'pickup' | 'stop' | 'dropoff'
 
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
 /** Suggestions for the field being typed in, after the rider pauses, centred on `near` when known. */
 function useSuggestions(query: string, active: boolean, near: Point | null) {
   const { api } = useSession()
   const [search, setSearch] = useState<Search>({ places: [], area: null })
   useEffect(() => {
-    if (!active || query.trim().length < 2) return setSearch({ places: [], area: null })
+    if (!active || query.trim().length < 3) return setSearch({ places: [], area: null })
     let live = true
     const timer = setTimeout(() => {
       void api.places(query, near).then((found) => live && setSearch(found))
-    }, 350)
+    }, 450)
     return () => {
       live = false
       clearTimeout(timer)
@@ -96,6 +99,8 @@ export default function Plan() {
   const { busy, run } = useOperation()
   const set = (slot: Slot, value: Spot) => setSpots((s) => ({ ...s, [slot]: value }))
   const scroll = useRef(null)
+  // iOS puts the caret where a filled field is tapped, ignoring selectTextOnFocus; select the text after the tap lands.
+  const fields = useRef<Partial<Record<Slot, FieldHandle | null>>>({})
 
   // Once the rider's position is known, it is the pickup unless they typed one.
   useEffect(() => {
@@ -564,10 +569,16 @@ export default function Plan() {
                     setEdited(true)
                     set(s.slot, text)
                   }}
+                  ref={(input) => {
+                    fields.current[s.slot] = input
+                  }}
                   onFocus={() => {
                     setEdited(false)
                     setFocus(s.slot)
+                    const length = shown(s.slot).length
+                    if (length) setTimeout(() => fields.current[s.slot]?.setSelection(0, length), 80)
                   }}
+                  clearButtonMode="while-editing"
                   onSubmitEditing={close}
                   selectTextOnFocus
                   autoFocus={s.slot === 'dropoff' && !locationLabel(spots.dropoff) && !!locationLabel(spots.pickup)}
@@ -586,7 +597,7 @@ export default function Plan() {
           )}
         </View>
 
-        {focus && query.length >= 2 && (
+        {focus && query.length >= 3 && (
           <View style={{ gap: 8 }}>
             {lookingAt && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 4 }}>
@@ -594,26 +605,33 @@ export default function Plan() {
                 <Text style={[type.footnote, { color: colors.secondary }]}>{lookingAt}</Text>
               </View>
             )}
-            {results.length > 0 && (
-              <Card>
-                {results.map(({ place: p, away }) => (
-                  <Row
-                    key={p.place_id ?? p.address}
-                    icon={{ ios: 'mappin.and.ellipse', android: 'location_on' }}
-                    title={p.name}
-                    match={query}
-                    caption={away?.label}
-                    subtitle={p.address === p.name ? null : p.address.replace(p.name + ', ', '')}
-                    chevron={false}
-                    onPress={() => pick(p)}
-                  />
-                ))}
-              </Card>
-            )}
+            <Card>
+              {results.map(({ place: p, away }) => (
+                <Row
+                  key={p.place_id ?? p.address}
+                  icon={{ ios: 'mappin.and.ellipse', android: 'location_on' }}
+                  title={p.name}
+                  match={query}
+                  caption={away?.label}
+                  subtitle={p.address === p.name ? null : p.address.replace(p.name + ', ', '')}
+                  chevron={false}
+                  onPress={() => pick(p)}
+                />
+              ))}
+              {!results.some((r) => sameText(r.place.address, query) || sameText(r.place.name, query)) && (
+                <Row
+                  icon={{ ios: 'text.cursor', android: 'edit_location' }}
+                  title={`Use “${query}”`}
+                  subtitle="Meter finds the exact spot when you see prices."
+                  chevron={false}
+                  onPress={() => pick(query)}
+                />
+              )}
+            </Card>
           </View>
         )}
 
-        {focus && query.length < 2 && (
+        {focus && query.length < 3 && (
           <>
             {focus === 'pickup' && near && !atHere && (
               <Card>

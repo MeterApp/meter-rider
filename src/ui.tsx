@@ -510,7 +510,10 @@ export function Chip({
   )
 }
 
-export const Field = function Field(props: TextInputProps & { label: string }) {
+/** A Field's handle, e.g. to select its text. */
+export type FieldHandle = React.ComponentRef<typeof TextInput>
+
+export const Field = function Field(props: TextInputProps & { label: string; ref?: React.Ref<FieldHandle> }) {
   const { accent } = useTheme()
   const { label, style, ...rest } = props
   return (

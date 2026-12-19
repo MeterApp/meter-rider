@@ -265,6 +265,11 @@ export function previewTransport(): typeof fetch {
     ['Tacombi', '242 Metropolitan Ave, Brooklyn, NY 11211', 40.7148, -73.9583],
     ['Taco Bell', '809 Grand St, Brooklyn, NY 11211', 40.7117, -73.9402],
     ['Tacombi Bleecker', '255 Bleecker St, New York, NY 10014', 40.7316, -74.0029],
+    ['90 Kent Ave', 'Brooklyn, NY 11249', 40.7225, -73.9619],
+    ['123 Bedford Ave', 'Brooklyn, NY 11211', 40.7183, -73.9576],
+    ['1250 Broadway', 'New York, NY 10001', 40.7479, -73.9883],
+    ['350 5th Ave', 'New York, NY 10118', 40.7484, -73.9857],
+    ['200 Eastern Pkwy', 'Brooklyn, NY 11238', 40.6712, -73.9636],
   ]
   const options = sample.rides.map((ride, i) => ({
     ride_option_id: ride.id,
@@ -321,7 +326,13 @@ export function previewTransport(): typeof fetch {
       const near = a.near as { latitude: number; longitude: number } | undefined
       data = {
         places: suggestions
-          .filter(([title, line]) => (title + ' ' + line).toLowerCase().includes(words))
+          // Every typed word, so "1250 broad" and "broadway 1250" both find 1250 Broadway.
+          .filter(([title, line]) =>
+            words
+              .split(/[\s,]+/)
+              .filter(Boolean)
+              .every((w) => (title + ' ' + line).toLowerCase().includes(w)),
+          )
           .slice(0, Number(a.limit) || 6)
           .map(([title, line, latitude, longitude], i) => ({
             name: title,
