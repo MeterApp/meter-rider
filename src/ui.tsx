@@ -216,9 +216,15 @@ export function Row({
   chevron = !!onPress,
   testID,
   lines = 2,
+  match,
+  caption,
 }: {
   icon?: IconName
   title: string
+  /** Typed text to show in bold where the title starts with it or contains it. */
+  match?: string
+  /** A short note under the icon, such as a distance. */
+  caption?: string | null
   subtitle?: string | null
   /** Most lines the subtitle may take; terms with several parts need more. */
   lines?: number
@@ -233,13 +239,16 @@ export function Row({
   const content = (
     <>
       {icon && (
-        <View style={styles.iconCircle}>
-          <Icon name={icon} size={18} color={accented ? accent : colors.label} />
+        <View style={{ alignItems: 'center', gap: 3, minWidth: 44 }}>
+          <View style={styles.iconCircle}>
+            <Icon name={icon} size={18} color={accented ? accent : colors.label} />
+          </View>
+          {!!caption && <Text style={[type.footnote, styles.secondary, { fontSize: 12 }]}>{caption}</Text>}
         </View>
       )}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={2} style={[type.body, { color: accented ? accent : colors.label }]}>
-          {title}
+          {highlighted(title, match)}
         </Text>
         {!!subtitle && (
           <Text numberOfLines={lines} style={[type.subhead, styles.secondary]}>
@@ -265,6 +274,64 @@ export function Row({
     >
       {content}
     </Pressable>
+  )
+}
+
+function highlighted(title: string, match?: string) {
+  const at = match?.trim() ? title.toLowerCase().indexOf(match.trim().toLowerCase()) : -1
+  if (at < 0) return title
+  const end = at + match!.trim().length
+  return (
+    <>
+      {title.slice(0, at)}
+      <Text style={{ fontWeight: '700' }}>{title.slice(at, end)}</Text>
+      {title.slice(end)}
+    </>
+  )
+}
+
+/**
+ * Where search is looking, drawn as a small map tile: a dot for the rider's
+ * precise position, a dashed ring for an approximate area, nothing when unknown.
+ * It draws no real streets, so the app needs no maps SDK or key.
+ */
+export function MapContext({
+  mark,
+  title,
+  subtitle,
+  action,
+}: {
+  mark: 'precise' | 'approximate' | 'none'
+  title: string
+  subtitle: string
+  action?: ReactNode
+}) {
+  return (
+    <View style={[styles.card, { padding: 8, gap: 4 }]}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={styles.tileMap} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={[styles.road, { top: 22, left: 0, right: 0, height: 5 }]} />
+          <View style={[styles.road, { top: 50, left: 0, right: 0, height: 5 }]} />
+          <View style={[styles.road, { left: 18, top: 0, bottom: 0, width: 5 }]} />
+          <View style={[styles.road, { left: 48, top: 0, bottom: 0, width: 5 }]} />
+          {mark === 'precise' && (
+            <View style={styles.halo}>
+              <View style={styles.dot} />
+            </View>
+          )}
+          {mark === 'approximate' && <View style={styles.ring} />}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <Text numberOfLines={1} style={[type.subhead, styles.label, { fontWeight: '600' }]}>
+            {title}
+          </Text>
+          <Text numberOfLines={2} style={[type.footnote, styles.secondary]}>
+            {subtitle}
+          </Text>
+        </View>
+      </View>
+      {action && <View style={{ alignItems: 'flex-start', paddingLeft: 84 }}>{action}</View>}
+    </View>
   )
 }
 
@@ -531,6 +598,34 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.gap },
+  tileMap: {
+    width: 72,
+    height: 72,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#16191D',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  road: { position: 'absolute', backgroundColor: '#2A3038' },
+  halo: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(10,132,255,0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: colors.link },
+  ring: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.link,
+    backgroundColor: 'rgba(10,132,255,0.12)',
+  },
   tile: {
     flexBasis: '47%',
     flexGrow: 1,

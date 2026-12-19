@@ -32,4 +32,14 @@ The app follows stock iOS dark mode. Black backgrounds, grouped cards and a sing
 
 ## Address search
 
-Address fields suggest places as the rider types, after 4 characters and a 600 ms pause. A picked place keeps its coordinates and shows its name. The suggestions come from Meter's `search_places` tool, so the app needs no maps key. If search is refused or rate-limited, the field keeps working as plain text for a minute before searching again.
+- Tapping an address field turns the plan screen into a full-screen picker. The route card stays on top, the rest of the form and the primary button step aside, and "Done" in the header (or Return) closes it. Picking a place closes it too.
+- Before the rider types, the picker shows where search is looking (`MapContext`), then saved places. For pickup it also offers Current location.
+- Fields suggest places after 2 characters and a 350 ms pause. Results show the typed text in bold, and their distance when the rider's position is known, nearest first. A picked place keeps its coordinates and shows its name.
+- The suggestions come from Meter's `search_places` tool, so the app needs no maps key. If search is refused or rate-limited, the field keeps working as plain text for a minute before searching again.
+
+### Location on and off
+
+- The app only reads the location permission when the plan screen opens. It never asks then. The question comes from the rider tapping "Use precise location". Once declined, that button opens Settings.
+- **On:** pickup starts as Current location (blue, per Color), search sends the position as `near`, and results show distances.
+- **Off:** search sends no position. Meter centres it on the area it guesses from the request's network and returns that `area` marked approximate. The app labels it "Around Brooklyn, NY · approximate" and never sees or sends an IP address.
+- `near` is sent only to a server whose `search_places` lists it, because older servers refuse arguments they don't know.
