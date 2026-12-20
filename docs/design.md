@@ -45,3 +45,9 @@ The app follows stock iOS dark mode. Black backgrounds, grouped cards and a sing
 - **On:** pickup starts as Current location (blue, per Color), search sends the position as `near`, and results show distances.
 - **Off:** search sends no position. The app requests `area: true` when supported so Meter can bias results toward the approximate city from the network. If the response includes an approximate `area`, the app labels it "Around Brooklyn, NY · approximate".
 - The app sends only the optional arguments listed by `search_places`. It skips `area` with `near` because the device already supplies a label.
+
+### Route preview
+
+- Once every stop on the route is a picked place or Current location, the plan screen shows `RouteMap` under the route card: pickup circle, small dots for stops, drop-off square, joined by a curve in the brand tint. Typed text has no coordinates, so a route with any typed stop shows no map.
+- The map is drawn in the app, with no maps SDK or key. Its streets are a backdrop and its curve only joins the stops; it never claims to be the driver's road.
+- Its chip says "2.2 mi apart" (straight line) until the rider sees prices. After that it shows Meter's road time and distance for that route, "18 min · 3.3 mi", until the route changes. The Choose a ride summary shows the same line.

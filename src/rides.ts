@@ -15,6 +15,7 @@ import {
   type Place,
 } from './contracts.ts'
 import { resource } from './fleet.ts'
+import { length, straightKm, type Point } from './route.ts'
 
 /** Meter declined the request; its message is written for riders. */
 export class Refusal extends Error {}
@@ -32,7 +33,7 @@ function locationArg(location: Location) {
   const { name, address, place_id, latitude, longitude } = location
   return { name, address, ...(place_id ? { place_id } : {}), latitude, longitude }
 }
-export type Point = { latitude: number; longitude: number }
+export type { Point }
 export type Search = { places: Place[]; area: Area | null; unavailable?: boolean }
 
 // Only narrow suggestions still visible for the same field while the next request runs.
@@ -50,15 +51,8 @@ export const SEARCHES_PER_MINUTE = 8
 
 /** Straight-line distance in the rider's units, e.g. "0.9 mi" or "1.4 km". */
 export function distance(from: Point, to: Point, locale = Intl.NumberFormat().resolvedOptions().locale) {
-  const rad = (d: number) => (d * Math.PI) / 180
-  const a =
-    Math.sin(rad(to.latitude - from.latitude) / 2) ** 2 +
-    Math.cos(rad(from.latitude)) * Math.cos(rad(to.latitude)) * Math.sin(rad(to.longitude - from.longitude) / 2) ** 2
-  const km = 12742 * Math.asin(Math.sqrt(a))
-  const miles = /-(US|GB|LR|MM)\b/.test(locale)
-  const value = miles ? km / 1.609344 : km
-  const shown = value < 0.1 ? '<0.1' : value < 10 ? value.toFixed(1) : Math.round(value)
-  return { km, label: shown + (miles ? ' mi' : ' km') }
+  const km = straightKm(from, to)
+  return { km, label: length(km * 1000, locale) }
 }
 
 export type Route = {

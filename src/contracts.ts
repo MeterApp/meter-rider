@@ -35,6 +35,8 @@ export const estimate = z.object({
   fleet_id: text,
   pickup: place,
   dropoff: place.nullable(),
+  distance_meters: z.number().nullish(),
+  duration_seconds: z.number().nullish(),
   options: z.array(option),
 })
 export const history = z.object({
