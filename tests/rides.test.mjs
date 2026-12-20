@@ -4,6 +4,7 @@ import { previewTransport } from '../src/preview.ts'
 import { distance, narrowPlaces, PaymentMethodRequired, Refusal, rider, SEARCHES_PER_MINUTE } from '../src/rides.ts'
 import { link, lookup, registration, profile, resource } from '../src/fleet.ts'
 import { scrub } from '../src/scrub.ts'
+import { duration, length, routeShape, tripLabel } from '../src/route.ts'
 import { activityRow, offerTerms, voucherTerms } from '../src/savings.ts'
 import { accent, brandFill, contrast, onAccent, colors } from '../src/theme.ts'
 
@@ -434,4 +435,39 @@ test('a missing card is actionable during review and never triggers a booking', 
   await assert.rejects(api.prepare(selection, false), PaymentMethodRequired)
   assert.equal(requests.length, 1)
   assert.equal(requests[0].arguments.dry_run, true)
+})
+
+test('the route map keeps every stop inside the card and joins them in order', () => {
+  const kent = { latitude: 40.7222, longitude: -73.9625 }
+  const bleecker = { latitude: 40.7316, longitude: -74.0029 }
+  const stop = { latitude: 40.7183, longitude: -73.9576 }
+  const { stops, pieces } = routeShape([kent, stop, bleecker], 358, 240, 36)
+  assert.equal(stops.length, 3)
+  for (const p of stops) assert.ok(p.x >= 35.9 && p.x <= 322.1 && p.y >= 35.9 && p.y <= 204.1, 'inside the padding')
+  assert.ok(stops[0].x > stops[2].x, 'east is right: Kent Ave sits right of Bleecker St')
+  assert.ok(stops[2].y < stops[0].y, 'north is up')
+  const first = pieces[0], end = pieces[pieces.length - 1]
+  assert.ok(Math.hypot(first.x - stops[0].x, first.y - stops[0].y) < 20, 'the line starts at pickup')
+  assert.ok(Math.hypot(end.x - stops[2].x, end.y - stops[2].y) < 20, 'and ends at drop-off')
+  const hop = routeShape([kent, { latitude: 40.7223, longitude: -73.9625 }], 358, 240, 36).stops
+  assert.ok(Math.hypot(hop[0].x - hop[1].x, hop[0].y - hop[1].y) < 40, 'a short hop is not blown up to fill the card')
+  assert.deepEqual(routeShape([kent], 358, 240), { stops: [], pieces: [] })
+})
+
+test('trip time and distance read in the rider\'s units', () => {
+  assert.equal(tripLabel({ duration_seconds: 1080, distance_meters: 5311 }, 'en-US'), '18 min · 3.3 mi')
+  assert.equal(tripLabel({ duration_seconds: 3900, distance_meters: 5311 }, 'de-DE'), '1 hr 5 min · 5.3 km')
+  assert.equal(tripLabel({ duration_seconds: null, distance_meters: 5311 }, 'en-GB'), '3.3 mi')
+  assert.equal(tripLabel({}), null)
+  assert.equal(duration(7200), '2 hr')
+  assert.equal(length(40, 'en-US'), '<0.1 mi')
+})
+
+test('prices carry Meter\'s trip time and distance', async () => {
+  const { api } = fixture()
+  const kent = { name: '25 Kent Ave', address: '25 Kent Ave, Brooklyn', place_id: 'a', latitude: 40.7222, longitude: -73.9625 }
+  const bleecker = { name: 'Tacombi Bleecker', address: '255 Bleecker St', place_id: 'b', latitude: 40.7316, longitude: -74.0029 }
+  const estimate = await api.prices({ pickup: kent, dropoff: bleecker, passengers: 1 })
+  assert.ok(estimate.distance_meters > 3000 && estimate.duration_seconds > 0)
+  assert.match(tripLabel(estimate, 'en-US'), /^\d+ min · \d\.\d mi$/)
 })

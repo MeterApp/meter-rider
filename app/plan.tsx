@@ -19,12 +19,14 @@ import {
   Icon,
   MapContext,
   Message,
+  RouteMap,
   Row,
   Screen,
   Section,
   Toggle,
   useTheme,
 } from '../src/ui'
+import { tripLabel } from '../src/route'
 import { useHere } from '../src/where'
 
 type Slot = 'pickup' | 'stop' | 'dropoff'
@@ -102,6 +104,8 @@ export default function Plan() {
   const [count, setCount] = useState(1)
   const [metered, setMetered] = useState(false)
   const [choices, setChoices] = useState<{ estimate: Estimate; route: Route }>()
+  // Meter's trip time and distance for the route last priced, shown on the map until the route changes.
+  const [trip, setTrip] = useState<{ key: string; label: string | null }>()
   const [chosen, choose] = useState<string>()
   // Wallet savings to use: omitted keys take the best; null turns one off.
   const [picks, setPicks] = useState<Picks>({})
@@ -119,6 +123,10 @@ export default function Plan() {
   }>()
   const { busy, run } = useOperation()
   const set = (slot: Slot, value: Spot) => setSpots((s) => ({ ...s, [slot]: value }))
+  const legs = [spots.pickup, ...(showStop && locationLabel(spots.stop).trim() ? [spots.stop] : []), spots.dropoff]
+  const routeKey = legs.map((s) => locationLabel(s).trim()).join('|')
+  // The map needs a point for every stop, so it shows once each is a picked place or Current location.
+  const mapPoints = legs.every((s) => typeof s !== 'string') ? (legs as Point[]) : null
   const scroll = useRef(null)
   // iOS puts the caret where a filled field is tapped, ignoring selectTextOnFocus; select the text after the tap lands.
   const fields = useRef<Partial<Record<Slot, FieldHandle | null>>>({})
@@ -127,7 +135,12 @@ export default function Plan() {
   useEffect(() => {
     if (here.status === 'on' && !locationLabel(spots.pickup)) set('pickup', here.place)
   }, [here])
+  // The field being typed in, updated at once (state lags a render). When the
+  // picker closes, iOS can send the typed text again as it drops the keyboard;
+  // a field that isn't focused ignores it, so a picked place isn't overwritten.
+  const typing = useRef<Slot | undefined>(undefined)
   function close() {
+    typing.current = undefined
     setFocus(undefined)
     Keyboard.dismiss()
   }
@@ -167,6 +180,7 @@ export default function Plan() {
         ])
         if (wallet) setCreditOn(wallet.use_credit_on_rides)
         setChoices({ route, estimate })
+        setTrip({ key: routeKey, label: tripLabel(estimate) })
         const first =
           estimate.options.find((o) => o.recommended && o.bookable_here) ??
           estimate.options.find((o) => o.bookable_here) ??
@@ -460,6 +474,7 @@ export default function Plan() {
           <RouteSummary
             from={address(choices.estimate.pickup)}
             to={choices.estimate.dropoff ? address(choices.estimate.dropoff) : ''}
+            trip={tripLabel(choices.estimate)}
             onEdit={busy ? undefined : () => {
               setPaymentStep(undefined)
               setChoices(undefined)
@@ -629,6 +644,7 @@ export default function Plan() {
                   placeholder={s.placeholder}
                   value={shown(s.slot)}
                   onChangeText={(text) => {
+                    if (typing.current !== s.slot) return
                     setEdited(true)
                     set(s.slot, text)
                   }}
@@ -636,6 +652,7 @@ export default function Plan() {
                     fields.current[s.slot] = input
                   }}
                   onFocus={() => {
+                    typing.current = s.slot
                     setEdited(false)
                     setFocus(s.slot)
                     const length = shown(s.slot).length
@@ -763,6 +780,14 @@ export default function Plan() {
           </>
         )}
 
+        {!focus && mapPoints && (
+          <RouteMap
+            points={mapPoints}
+            caption={trip?.key === routeKey ? trip.label : `${distance(mapPoints[0]!, mapPoints[mapPoints.length - 1]!).label} apart`}
+            label={`Map of the route from ${shown('pickup')} to ${shown('dropoff')}`}
+          />
+        )}
+
         {!focus && (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Chip
@@ -816,13 +841,14 @@ export default function Plan() {
   )
 }
 
-function RouteSummary({ from, to, onEdit }: { from: string; to: string; onEdit?: () => void }) {
+function RouteSummary({ from, to, trip, onEdit }: { from: string; to: string; trip?: string | null; onEdit?: () => void }) {
   const { accent } = useTheme()
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: radius.card, backgroundColor: colors.surface }}>
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <Text numberOfLines={1} style={[type.footnote, { color: colors.secondary }]}>{from}</Text>
         <Text numberOfLines={2} style={[type.headline, { color: colors.label }]}>{to || 'No destination'}</Text>
+        {trip && <Text style={[type.footnote, { color: colors.secondary }]}>{trip}</Text>}
       </View>
       {onEdit && (
         <Pressable accessibilityRole="button" hitSlop={10} onPress={onEdit}>
