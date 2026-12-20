@@ -1,3 +1,4 @@
+import { BookingPause } from '../src/ServiceNotice'
 import DateTimePicker from '@expo/ui/community/datetime-picker'
 import { router, useLocalSearchParams, Stack } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -28,6 +29,7 @@ import {
   useTheme,
 } from '../src/ui'
 import { tripLabel } from '../src/route'
+import { useBookingReview } from '../src/useBookingReview'
 import { useHere } from '../src/where'
 
 type Slot = 'pickup' | 'stop' | 'dropoff'
@@ -123,8 +125,10 @@ export default function Plan() {
     /** A booked ride whose payment the rider finishes in the app. */
     bookingId?: string | null
     checkout?: boolean
+    booked?: boolean
   }>()
   const { busy, run } = useOperation()
+  useBookingReview(!!outcome?.booked && !busy && fleet.availability !== 'paused')
   const set = (slot: Slot, value: Spot) => setSpots((s) => ({ ...s, [slot]: value }))
   const legs = [spots.pickup, ...(showStop && locationLabel(spots.stop).trim() ? [spots.stop] : []), spots.dropoff]
   const routeKey = legs.map((s) => locationLabel(s).trim()).join('|')
@@ -277,6 +281,7 @@ export default function Plan() {
                       bookingId: ride.booking_id,
                     }
                   : {
+                      booked: ride.next_step === 'track' && !!ride.booking_id,
                       title: config ? 'Ride requested' : 'Preview ride added',
                       message: config
                         ? fleet.name + ' has your request. Follow it in Activity.'
@@ -312,6 +317,7 @@ export default function Plan() {
         const result = await payBooking(pending.bookingId!)
         if (result === 'canceled') return false
         finish({
+          booked: true,
           title: 'Ride requested',
           message: fleet.name + ' has your request. Follow it in Activity.',
         })
@@ -344,6 +350,7 @@ export default function Plan() {
               ) : (
                 outcome.link && (
                   <Button label={outcome.link.label} onPress={() => {
+                    if (outcome.booked) finish({ ...outcome, booked: false })
                     if (outcome.checkout) track('checkout_opened')
                     void open(outcome.link!.url)
                   }} />
@@ -369,6 +376,8 @@ export default function Plan() {
         </Screen>
       </>
     )
+
+  if (fleet.availability === 'paused') return <BookingPause header />
 
   if (review) {
     const trip =

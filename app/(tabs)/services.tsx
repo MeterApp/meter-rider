@@ -1,3 +1,4 @@
+import { BookingPause } from '../../src/ServiceNotice'
 import { router } from 'expo-router'
 import { config } from '../../src/auth'
 import { call, site, useOperation, useSession } from '../../src/session'
@@ -16,6 +17,7 @@ export default function Services() {
       'Could not load quote options. Try booking on the fleet website.',
     )
   }
+  if (fleet.availability === 'paused') return <BookingPause />
   const hourly = fleet.rides.some((r) => r.service_type === 'TIME')
   return (
     <Screen>

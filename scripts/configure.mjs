@@ -52,6 +52,7 @@ if (!values.check) {
     fleetId: fleet.id,
     identifier,
     name: fleet.name,
+    ...(fleet.contact ? { contact: fleet.contact } : {}),
     clientId: uuid.parse(clientId),
     ...(merchantId ? { merchantId } : {}),
   }
