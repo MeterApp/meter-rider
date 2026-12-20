@@ -6,7 +6,7 @@ import { link, lookup, registration, profile, resource } from '../src/fleet.ts'
 import { scrub } from '../src/scrub.ts'
 import { duration, length, routeShape, tripLabel } from '../src/route.ts'
 import { activityRow, offerTerms, voucherTerms } from '../src/savings.ts'
-import { accent, brandFill, contrast, onAccent, colors } from '../src/theme.ts'
+import { accent, brandFill, contrast, onAccent, palettes } from '../src/theme.ts'
 
 const route = { pickup: '25 Kent Ave, Brooklyn', dropoff: 'Newark airport', passengers: 2 }
 const selection = { ...route, ride_option_id: '0' }
@@ -174,19 +174,24 @@ test('offer hosted quotes until the signed-in rider has the native action', asyn
   }
 })
 
-test('fleet accent reads on dark surfaces and picks a legible label', () => {
-  for (const brand of ['#a76900', '#081a62', '#000000', '#ff0000', '#ffffff', '#30d158']) {
-    const tint = accent(brand)
-    assert.ok(contrast(tint, colors.raised) >= 4.5, brand + ' -> ' + tint)
-    assert.ok(contrast(tint, onAccent(tint)) >= 4.5, brand + ' label')
-    const fill = brandFill(brand)
-    assert.ok(contrast(fill, colors.background) >= 3, brand + ' fill')
-    assert.ok(contrast(fill, onAccent(fill)) >= 4.5, brand + ' fill label')
+test('fleet accent reads on light and dark surfaces and picks a legible label', () => {
+  for (const scheme of ['light', 'dark']) {
+    const colors = palettes[scheme]
+    for (const brand of ['#a76900', '#081a62', '#000000', '#ff0000', '#ffffff', '#30d158', '#f5b700']) {
+      const tint = accent(brand, scheme)
+      assert.ok(contrast(tint, colors.raised) >= 4.5, scheme + ' ' + brand + ' -> ' + tint)
+      assert.ok(contrast(tint, onAccent(tint)) >= 4.5, scheme + ' ' + brand + ' label')
+      const fill = brandFill(brand, scheme)
+      assert.ok(contrast(fill, colors.background) >= 3, scheme + ' ' + brand + ' fill')
+      assert.ok(contrast(fill, onAccent(fill)) >= 4.5, scheme + ' ' + brand + ' fill label')
+    }
   }
   assert.equal(brandFill('#a76900'), '#a76900', 'a brand that stands out keeps its exact fill')
   assert.notEqual(accent('#a76900'), '#a76900', 'but is lightened for text')
+  assert.equal(brandFill('#081a62', 'light'), '#081a62', 'a dark brand keeps its exact fill in light mode')
   assert.equal(accent(null), '#FFFFFF')
   assert.equal(accent('red'), '#FFFFFF')
+  assert.equal(accent(null, 'light'), '#000000')
 })
 
 test('picked places are priced as exact points and search fails quietly', async () => {

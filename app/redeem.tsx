@@ -5,7 +5,8 @@ import { money } from '../src/contracts'
 import type { Review } from '../src/rides'
 import { offerTerms, voucherTerms } from '../src/savings'
 import { useOperation, useSession } from '../src/session'
-import { colors, type } from '../src/theme'
+import { colors } from '../src/colors'
+import { type } from '../src/theme'
 import { Button, Card, Field, Message, Row, Screen, Section } from '../src/ui'
 
 /** Add an offer, voucher or friend's code: preview what it adds, then confirm. */

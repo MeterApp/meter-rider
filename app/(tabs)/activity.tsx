@@ -4,7 +4,8 @@ import { ActivityIndicator, Text, View } from 'react-native'
 import { address, type Booking } from '../../src/contracts'
 import { report, track } from '../../src/telemetry'
 import { useSession } from '../../src/session'
-import { colors, type } from '../../src/theme'
+import { colors } from '../../src/colors'
+import { type } from '../../src/theme'
 import { Button, Card, Chip, LargeTitle, Message, Row, Screen, useTheme } from '../../src/ui'
 
 const ended = (b: Booking) => ['completed', 'canceled'].includes(b.status)

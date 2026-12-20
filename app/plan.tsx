@@ -1,14 +1,15 @@
 import DateTimePicker from '@expo/ui/community/datetime-picker'
 import { router, useLocalSearchParams, Stack } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Keyboard, Platform, Pressable, Text, View } from 'react-native'
+import { Alert, Keyboard, Platform, Pressable, Text, useColorScheme, View } from 'react-native'
 import { config } from '../src/auth'
 import { address, money, type Area, type Estimate, type Savings } from '../src/contracts'
 import { distance, locationLabel, narrowPlaces, PaymentMethodRequired, Refusal, type Location as Spot, type Picks, type Point, type Review, type Route, type Search } from '../src/rides'
 import { openWallet, payBooking } from '../src/payments'
 import { open, site, useOperation, useSession } from '../src/session'
 import { track } from '../src/telemetry'
-import { colors, radius, type } from '../src/theme'
+import { colors } from '../src/colors'
+import { accent as accentHex, radius, type } from '../src/theme'
 import {
   Button,
   Card,
@@ -71,6 +72,8 @@ function useSuggestions(query: string, field: Slot | undefined, near: Point | nu
 export default function Plan() {
   const { fleet, note, api, places, current } = useSession()
   const { accent } = useTheme()
+  // The date picker takes a plain color, so it reads the appearance itself.
+  const scheme = useColorScheme()
   const { mode, saved } = useLocalSearchParams<{ mode?: string; saved?: string }>()
   const quote = mode === 'quote'
   const again = mode === 'again' && current
@@ -813,7 +816,7 @@ export default function Plan() {
             {Platform.OS === 'ios' ? (
               <View style={{ paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text style={[type.body, { color: colors.label }]}>Pickup time</Text>
-                <DateTimePicker mode="datetime" display="compact" value={when} minimumDate={new Date()} accentColor={accent} themeVariant="dark" onValueChange={(_, date) => setTime(date)} />
+                <DateTimePicker mode="datetime" display="compact" value={when} minimumDate={new Date()} accentColor={accentHex(fleet.color, scheme === 'light' ? 'light' : 'dark')} onValueChange={(_, date) => setTime(date)} />
               </View>
             ) : (
               <>

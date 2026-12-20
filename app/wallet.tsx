@@ -7,7 +7,8 @@ import { activityRow, date, offerTerms, voucherTerms } from '../src/savings'
 import { config } from '../src/auth'
 import { useOperation, useSession } from '../src/session'
 import { report, track } from '../src/telemetry'
-import { colors, type } from '../src/theme'
+import { colors } from '../src/colors'
+import { type } from '../src/theme'
 import { Button, Card, Message, Row, Screen, Section, Toggle } from '../src/ui'
 
 export default function WalletScreen() {
@@ -89,7 +90,7 @@ export default function WalletScreen() {
               {money(wallet.balance.total_minor, currency)}
             </Text>
             {wallet.expiring[0] && (
-              <Text style={[type.subhead, { color: '#FF9F0A' }]}>
+              <Text style={[type.subhead, { color: colors.warning }]}>
                 {money(wallet.expiring[0].amount_minor, currency)} expires {date(wallet.expiring[0].expires_at)}
               </Text>
             )}
