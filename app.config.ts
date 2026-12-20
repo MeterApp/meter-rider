@@ -44,7 +44,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     name: rider?.name ?? 'Rider Preview',
     slug: 'meter-rider',
     scheme: identifier,
-    ios: { ...config.ios, bundleIdentifier: identifier },
+    ios: {
+      ...config.ios,
+      bundleIdentifier: identifier,
+      infoPlist: {
+        ...config.ios?.infoPlist,
+        // Stripe's payment sheet links the card scanner, so App Store Connect
+        // rejects the upload (ITMS-90683) without a camera purpose string.
+        NSCameraUsageDescription: 'Scan a card to fill in its details.',
+      },
+    },
     android: { ...config.android, package: identifier },
     plugins,
     extra: { ...config.extra, ...(rider ? { rider } : {}) },
