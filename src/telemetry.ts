@@ -11,6 +11,7 @@ type EventName =
   | 'prices_loaded'
   | 'review_opened'
   | 'ride_requested'
+  | 'store_review_requested'
   | 'checkout_opened'
   | 'quote_requested'
   | 'ride_cancelled'

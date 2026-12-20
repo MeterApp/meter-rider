@@ -47,7 +47,13 @@ Start from a clean checkout with rider.json. If you previously generated native 
 - **Android** — Connect a phone with USB debugging enabled and run `npm run android -- --device`.
 - **Internal distribution** — Run `npx eas-cli@latest init` once and save the project ID in app.json under expo.extra.eas.projectId if prompted. Run `npx eas-cli@latest build --profile preview --platform android` for an APK. Use `--platform ios` for registered Apple devices. EAS builds require a configured fleet.
 
-Launch the rebuilt app and continue with Meter. **A configured build can create real bookings and cancellation fees.** Review the route, fare and payment policy before confirming. The profile refreshes on launch using the stable fleet ID. Changes to the installed app name, bundle ID, scheme or launcher artwork require a rebuild. Supply your own icon in app.json before store submission.
+Launch the rebuilt app and continue with Meter. **A configured build can create real bookings and cancellation fees.** Review the route, fare and payment policy before confirming. The profile refreshes on launch, on return to the app and every five minutes while active using the stable fleet ID. Changes to the installed app name, bundle ID, scheme or launcher artwork require a rebuild. Supply your own icon in app.json before store submission.
+
+## Availability and app reviews
+
+- If Meter reports that the fleet is unavailable, riders can contact the fleet before signing in. The app prefers the public contact number, then dispatch, then the published contact page. Run `configure` again before rebuilding to save a public fallback number in `rider.json` for an unpublished or removed profile. Without a saved number, an unpublished profile has no contact action. For a temporary booking pause, riders can still manage existing rides in Activity.
+- Meter can require a newer native release through `rider_app_updates` on the public fleet profile. The rule must match the platform and bundle or package identifier. A version below `minimum_version`, or the same version below an optional `minimum_build`, opens a blocking screen with a store link and **Check again**. Meter needs the numeric `app_store_id` for iOS. Publish the replacement everywhere first. Only builds with this check can respond.
+- Connected release builds request a native store review once per fleet on the device after **Ride requested** stays visible for three seconds. Leaving the screen or switching apps cancels the prompt. Quotes, unpaid checkout steps and previews do not qualify. The optional `store_review_requested` event counts requests. The store decides whether to show the prompt.
 
 ## Included
 

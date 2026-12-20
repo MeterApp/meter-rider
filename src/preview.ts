@@ -8,6 +8,9 @@ export const sample: Fleet = {
   color: null,
   logo: null,
   phone: null,
+  contact: null,
+  availability: 'available',
+  update: undefined,
   rides: ['Standard', 'XL', 'Executive', 'Accessible'].map((name, i) => ({
     name,
     id: String(i),

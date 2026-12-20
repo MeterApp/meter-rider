@@ -7,8 +7,11 @@ import { report, track } from './telemetry'
 import { config } from './auth'
 import type { Booking } from './contracts'
 
+export type ProfileCheck = { checking: boolean; failed: boolean; refresh: () => void }
+
 type State = {
   fleet: Fleet
+  check: ProfileCheck
   api: ReturnType<typeof rider>
   logout: () => void
   current?: Booking

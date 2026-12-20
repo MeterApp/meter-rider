@@ -10,6 +10,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           clientId: z.uuid(),
           identifier: z.string().regex(/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*){2,}$/),
           name: z.string().trim().min(1),
+          contact: z.string().regex(/^\+?[\d ().-]+$/).optional(),
           // The fleet's Apple Pay merchant ID, in the fleet's own Apple team.
           // Without it the payment sheet offers cards and Google Pay only.
           merchantId: z

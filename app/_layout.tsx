@@ -4,7 +4,9 @@ import { ActivityIndicator, Alert, Text, View, useWindowDimensions } from 'react
 import { StatusBar } from 'expo-status-bar'
 import * as SecureStore from 'expo-secure-store'
 import { accessToken, config, hasSession, signIn, signOut } from '../src/auth'
-import { profile, type Fleet } from '../src/fleet'
+import type { Fleet } from '../src/fleet'
+import { useFleet } from '../src/useFleet'
+import { ServiceNotice } from '../src/ServiceNotice'
 import { sample, previewTransport } from '../src/preview'
 import { rider } from '../src/rides'
 import { clearWallet } from '../src/payments'
@@ -17,8 +19,10 @@ import { colors } from '../src/colors'
 import { type } from '../src/theme'
 
 function Root() {
-  const [fleet, setFleet] = useState<Fleet>()
-  const [failed, setFailed] = useState(false)
+  const { fleet, hidden, ...check } = useFleet()
+  const [ready, setReady] = useState(false)
+  const [sessionFailed, setSessionFailed] = useState(false)
+  const failed = sessionFailed || (!fleet && check.failed)
   const [attempt, retry] = useState(0)
   const [signedIn, setSignedIn] = useState(false)
   const [current, select] = useState<Booking>()
@@ -26,34 +30,29 @@ function Root() {
   const [note, changeNote] = useState('')
   const { busy, run } = useOperation()
   useEffect(() => {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 15000)
     let active = true
     async function load() {
-      const f = config ? await profile(config.fleetId, controller.signal) : sample
       const signed = await hasSession()
-      const stored = signed ? await SecureStore.getItemAsync('preferences.' + f.id) : null
+      const stored = signed && config
+        ? await SecureStore.getItemAsync('preferences.' + config.fleetId)
+        : null
       if (!active) return
       if (stored) {
         const data = JSON.parse(stored)
         setPlaces(data.places)
         changeNote(data.note)
       }
-      setFleet(f)
+      setReady(true)
       setSignedIn(signed)
     }
-    load()
-      .catch(() => {
-        if (active) {
-          setFailed(true)
-          report('profile_loaded')
-        }
-      })
-      .finally(() => clearTimeout(timeout))
+    load().catch(() => {
+      if (active) {
+        setSessionFailed(true)
+        report('profile_loaded')
+      }
+    })
     return () => {
       active = false
-      clearTimeout(timeout)
-      controller.abort()
     }
   }, [attempt])
   const api = useMemo(
@@ -63,7 +62,9 @@ function Root() {
         : rider(sample.id, async () => 'preview', previewTransport()),
     [signedIn],
   )
-  if (!fleet)
+  if (hidden || fleet?.update || fleet?.availability === 'unavailable')
+    return <ServiceNotice fleet={fleet} check={check} hidden={hidden} />
+  if (!fleet || !ready)
     return (
       <Screen
         footer={
@@ -71,8 +72,11 @@ function Root() {
             <Button
               label="Try again"
               onPress={() => {
-                setFailed(false)
-                retry(attempt + 1)
+                if (!fleet) void check.refresh()
+                if (sessionFailed) {
+                  setSessionFailed(false)
+                  retry(attempt + 1)
+                }
               }}
             />
           ) : undefined
@@ -141,6 +145,7 @@ function Root() {
     <Session.Provider
       value={{
         fleet,
+        check,
         api,
         logout,
         current,
@@ -217,9 +222,11 @@ function Welcome({ fleet, busy, onStart }: { fleet: Fleet; busy: boolean; onStar
           {fleet.name}
         </Text>
         <Text style={[type.body, { color: colors.secondary, lineHeight: 24 }]}>
-          {config
-            ? 'Book rides with ' + fleet.name + ' in a few taps. Sign in once with your Meter account.'
-            : 'Explore sample rides. No driver will be called and no payment will be taken.'}
+          {fleet.availability === 'paused'
+            ? fleet.name + ' has paused new bookings. Sign in to manage your existing rides.'
+            : config
+              ? 'Book rides with ' + fleet.name + ' in a few taps. Sign in once with your Meter account.'
+              : 'Explore sample rides. No driver will be called and no payment will be taken.'}
         </Text>
       </View>
     </Screen>
