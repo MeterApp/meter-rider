@@ -8,6 +8,7 @@ import {
   isValidElement,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -25,28 +26,20 @@ import {
   Text,
   TextInput,
   View,
+  type ColorValue,
   type TextInputProps,
   type ViewStyle,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { accent, brandFill, colors, onAccent, radius, space, type } from './theme'
+import { brandColors, colors } from './colors'
+import { radius, space, type } from './theme'
 
 /** accent: text, icons, borders. fill + onFill: the primary button and badges. */
-type Theme = { accent: string; fill: string; onFill: string; onAccent: string }
-const ThemeContext = createContext<Theme>({
-  accent: colors.label,
-  fill: colors.label,
-  onFill: '#000000',
-  onAccent: '#000000',
-})
+type Theme = ReturnType<typeof brandColors>
+const ThemeContext = createContext<Theme>(brandColors(null))
 export function ThemeProvider({ brand, children }: { brand: string | null; children: ReactNode }) {
-  const tint = accent(brand)
-  const fill = brandFill(brand)
-  return (
-    <ThemeContext.Provider value={{ accent: tint, onAccent: onAccent(tint), fill, onFill: onAccent(fill) }}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  const value = useMemo(() => brandColors(brand), [brand])
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 export const useTheme = () => useContext(ThemeContext)
 
@@ -58,7 +51,7 @@ export function Icon({
 }: {
   name: IconName
   size?: number
-  color?: string
+  color?: ColorValue
 }) {
   return (
     <SymbolView
@@ -369,7 +362,6 @@ export function Toggle({
         value={value}
         disabled={disabled}
         onValueChange={onChange}
-        trackColor={{ true: colors.success, false: colors.raised }}
       />
     </Pressable>
   )
@@ -494,7 +486,7 @@ export function Chip({
 }) {
   const { fill, onFill } = useTheme()
   const bg = tone === 'accent' ? fill : tone === 'link' ? colors.link : colors.raised
-  const fg = tone === 'accent' ? onFill : colors.label
+  const fg = tone === 'accent' ? onFill : tone === 'link' ? colors.onLink : colors.label
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : 'text'}
@@ -521,7 +513,6 @@ export const Field = function Field(props: TextInputProps & { label: string; ref
       accessibilityLabel={label}
       placeholderTextColor={colors.tertiary}
       selectionColor={accent}
-      keyboardAppearance="dark"
       style={[styles.field, style]}
       {...rest}
     />
@@ -606,11 +597,11 @@ export const styles = StyleSheet.create({
     height: 72,
     borderRadius: 12,
     overflow: 'hidden',
-    backgroundColor: '#16191D',
+    backgroundColor: colors.map,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  road: { position: 'absolute', backgroundColor: '#2A3038' },
+  road: { position: 'absolute', backgroundColor: colors.road },
   halo: {
     width: 36,
     height: 36,
@@ -619,7 +610,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 3, borderColor: '#FFFFFF', backgroundColor: colors.link },
+  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 3, borderColor: colors.onLink, backgroundColor: colors.link },
   ring: {
     width: 56,
     height: 56,

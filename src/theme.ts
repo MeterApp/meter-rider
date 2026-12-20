@@ -1,17 +1,45 @@
-// Dark-mode tokens and the fleet accent rules. See docs/design.md.
+// Light and dark palettes and the fleet accent rules. See docs/design.md.
 
-export const colors = {
-  background: '#000000',
-  surface: '#1C1C1E',
-  raised: '#2C2C2E',
-  separator: '#38383A',
-  label: '#FFFFFF',
-  secondary: 'rgba(235,235,245,0.6)',
-  tertiary: 'rgba(235,235,245,0.3)',
-  destructive: '#FF453A',
-  link: '#0A84FF',
-  success: '#30D158',
-} as const
+export type Scheme = 'light' | 'dark'
+
+// The stock iOS grouped palette for each appearance, as plain hex so the
+// contrast rules below (and Node tests) can use it. On iOS the app draws with
+// the system's own semantic colors (src/colors.ts); these values match them.
+export const palettes = {
+  dark: {
+    background: '#000000', // systemGroupedBackground
+    surface: '#1C1C1E', // secondarySystemGroupedBackground
+    raised: '#2C2C2E', // tertiarySystemFill over a surface
+    separator: '#38383A', // opaqueSeparator
+    label: '#FFFFFF',
+    secondary: 'rgba(235,235,245,0.6)',
+    tertiary: 'rgba(235,235,245,0.3)',
+    destructive: '#FF453A',
+    link: '#0A84FF',
+    success: '#30D158',
+    warning: '#FF9F0A',
+    map: '#16191D',
+    road: '#2A3038',
+    onLink: '#FFFFFF', // labels on blue, and the location dot's rim
+  },
+  light: {
+    background: '#F2F2F7',
+    surface: '#FFFFFF',
+    raised: '#E5E5EA',
+    separator: '#C6C6C8',
+    label: '#000000',
+    secondary: 'rgba(60,60,67,0.6)',
+    tertiary: 'rgba(60,60,67,0.3)',
+    destructive: '#FF3B30',
+    link: '#007AFF',
+    success: '#34C759',
+    warning: '#FF9500',
+    map: '#E4E8EE',
+    road: '#FFFFFF',
+    onLink: '#FFFFFF',
+  },
+} as const satisfies Record<Scheme, Record<string, string>>
+export type ColorToken = keyof typeof palettes.dark
 
 export const radius = { card: 22, control: 14, sheet: 28 } as const
 export const space = { screen: 16, gap: 10, section: 22 } as const
@@ -54,22 +82,26 @@ function mix(color: string, toward: number, amount: number) {
 }
 
 // The fleet color is the app's only accent. As text and icons it must read at
-// 4.5:1 on the darkest raised surface, so dark brand colors are lightened
-// toward white just enough. No brand color falls back to white.
-export function accent(brand: string | null) {
-  if (!brand || !hex.test(brand)) return colors.label
+// 4.5:1 on the raised surface of the given appearance, so a brand color that
+// is too dark for dark mode is lightened toward white (too light for light
+// mode, darkened toward black) just enough. No brand color falls back to the
+// label color: white in dark mode, black in light mode.
+export function accent(brand: string | null, scheme: Scheme = 'dark') {
+  const p = palettes[scheme]
+  if (!brand || !hex.test(brand)) return p.label
+  const toward = scheme === 'dark' ? 255 : 0
   let value = brand.toLowerCase()
-  for (let step = 1; contrast(value, colors.raised) < 4.5 && step <= 20; step++)
-    value = mix(brand, 255, step / 20)
+  for (let step = 1; contrast(value, p.raised) < 4.5 && step <= 20; step++)
+    value = mix(brand, toward, step / 20)
   return value
 }
 
 // The brand color as a fill (primary buttons, badges) stays exact when it
-// stands out from the black background at 3:1; otherwise the legible accent.
-export function brandFill(brand: string | null) {
-  return brand && hex.test(brand) && contrast(brand, colors.background) >= 3
+// stands out from the background at 3:1; otherwise the legible accent.
+export function brandFill(brand: string | null, scheme: Scheme = 'dark') {
+  return brand && hex.test(brand) && contrast(brand, palettes[scheme].background) >= 3
     ? brand.toLowerCase()
-    : accent(brand)
+    : accent(brand, scheme)
 }
 
 // Label color on an accent fill: whichever of black or white reads better.

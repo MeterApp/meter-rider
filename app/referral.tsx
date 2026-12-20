@@ -5,7 +5,8 @@ import { money, type Referral } from '../src/contracts'
 import { date } from '../src/savings'
 import { useSession } from '../src/session'
 import { report, track } from '../src/telemetry'
-import { colors, type } from '../src/theme'
+import { colors } from '../src/colors'
+import { type } from '../src/theme'
 import { Button, Card, Detail, Icon, Message, Row, Screen, Section, useTheme } from '../src/ui'
 
 const blocked: Record<string, string> = {

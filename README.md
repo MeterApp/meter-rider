@@ -1,6 +1,6 @@
 # Meter Rider
 
-An open-source iPhone and Android rider app for one Meter fleet. Built with Expo SDK 58, React Native, Expo UI and Expo Router native tabs and stacks. It looks like stock iOS dark mode, and the fleet's color is its one tint. The connected app uses the fleet's public name, logo, color, phone number and ride options.
+An open-source iPhone and Android rider app for one Meter fleet. Built with Expo SDK 58, React Native, Expo UI and Expo Router native tabs and stacks. It looks like stock iOS in light and dark mode, following the system, and the fleet's color is its one tint. The connected app uses the fleet's public name, logo, color, phone number and ride options.
 
 <p>
   <img width="30%" alt="Home with fleet name and ride actions" src="docs/home.png">

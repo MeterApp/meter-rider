@@ -13,7 +13,8 @@ import { enabled, report } from '../src/telemetry'
 import * as Sentry from '@sentry/react-native'
 import type { Booking } from '../src/contracts'
 import { Button, Logo, Screen, ThemeProvider, useTheme } from '../src/ui'
-import { colors, type } from '../src/theme'
+import { colors } from '../src/colors'
+import { type } from '../src/theme'
 
 function Root() {
   const [fleet, setFleet] = useState<Fleet>()
@@ -77,7 +78,7 @@ function Root() {
           ) : undefined
         }
       >
-        <StatusBar style="light" />
+        <StatusBar style="auto" />
         <View style={{ paddingTop: 200, gap: 8, alignItems: 'center' }}>
           {failed ? (
             <>
@@ -136,7 +137,7 @@ function Root() {
     )
   return (
     <ThemeProvider brand={fleet.color}>
-    <StatusBar style="light" />
+    <StatusBar style="auto" />
     <Session.Provider
       value={{
         fleet,
@@ -209,7 +210,7 @@ function Welcome({ fleet, busy, onStart }: { fleet: Fleet; busy: boolean; onStar
         </>
       }
     >
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <View style={{ paddingTop: height * 0.3, paddingHorizontal: 8, gap: 14 }}>
         <Logo uri={fleet.logo} size={72} />
         <Text accessibilityRole="header" style={[type.largeTitle, { color: colors.label, marginTop: 6 }]}>

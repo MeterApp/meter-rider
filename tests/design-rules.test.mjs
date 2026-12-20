@@ -82,6 +82,21 @@ test('a primary button only appears in a Screen footer, above the keyboard', () 
   }
 })
 
+// Screens and the kit draw with src/colors, which follows the system's light
+// and dark appearance. A literal color or a pinned appearance breaks one of them.
+test('screens follow the system appearance instead of hard-coding colors', () => {
+  const kit = ['src/ui.tsx'].map((path) => ({ path, source: readFileSync(path, 'utf8') }))
+  for (const { path, source } of [...screens, ...kit]) {
+    const lines = source.split('\n')
+    lines.forEach((line, i) => {
+      const where = path + ':' + (i + 1)
+      assert.doesNotMatch(line, /['"]#[0-9a-f]{3,8}['"]/i, where + ' uses a literal color; use colors from src/colors')
+      assert.doesNotMatch(line, /keyboardAppearance=|themeVariant=|StatusBar style="(light|dark)"/, where + ' pins an appearance')
+    })
+    assert.doesNotMatch(source, /colors[^']*\} from '[./]*src\/theme'|from '\.\/theme'.*colors/, path + ' imports colors from theme; use src/colors')
+  }
+})
+
 test('the rules above can fail', () => {
   const bad = "<Screen>\n<Button label='Pay' onPress={go} />\n</Screen>"
   assert.equal(footerRanges(bad).length, 0)

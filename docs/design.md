@@ -1,6 +1,6 @@
 # Design rules
 
-The app follows stock iOS dark mode. Black backgrounds, grouped cards and a single tint carry the fleet's brand. Build every screen from the kit in [src/ui.tsx](../src/ui.tsx) and the tokens in [src/theme.ts](../src/theme.ts). `npm test` runs [tests/design-rules.test.mjs](../tests/design-rules.test.mjs), which fails when a screen breaks the structural rules below.
+The app follows stock iOS in light and dark mode, whichever the rider's system uses. Grouped backgrounds, cards and a single tint carry the fleet's brand. Build every screen from the kit in [src/ui.tsx](../src/ui.tsx), the colors in [src/colors.ts](../src/colors.ts) and the type and spacing in [src/theme.ts](../src/theme.ts). `npm test` runs [tests/design-rules.test.mjs](../tests/design-rules.test.mjs), which fails when a screen breaks the structural rules below.
 
 ## Screens
 
@@ -26,8 +26,10 @@ The app follows stock iOS dark mode. Black backgrounds, grouped cards and a sing
 
 ## Color
 
-- The fleet color has two roles. `fill` is the exact brand color on primary buttons and badges when it has 3:1 contrast against black. `accent` is used for text, icons and tab tints. It lightens toward white until it has 4.5:1 contrast against raised surfaces. Labels on the fill switch between black and white, whichever reads better.
-- A fleet without a valid color gets a white accent and fill.
+- Colors come from `colors` in src/colors.ts and follow the system appearance by themselves. On iOS each token is a UIKit semantic color (`PlatformColor`: `systemGroupedBackground`, `secondarySystemGroupedBackground`, `tertiarySystemFill`, `label`, `secondaryLabel`…) or a `DynamicColorIOS` pair, so light mode, dark mode and Increase Contrast switch live with no re-render. Screens never call `useColorScheme` for color. Android takes the appearance at launch.
+- No literal colors in screens or the kit, and nothing pins an appearance (`keyboardAppearance`, `themeVariant`, a light or dark `StatusBar`). Leave native controls such as `Switch`, the date picker and the keyboard on their system colors. A plain hex for one appearance goes in both palettes in src/theme.ts as a named token. *(tested)*
+- The fleet color has two roles, worked out for each appearance. `fill` is the exact brand color on primary buttons and badges when it has 3:1 contrast against the background. `accent` is used for text, icons and tab tints. It moves toward white in dark mode, or toward black in light mode, until it has 4.5:1 contrast against raised surfaces. Labels on the fill switch between black and white, whichever reads better. *(tested)*
+- A fleet without a valid color gets the label color as its accent and fill: white in dark mode, black in light mode.
 - Blue (`colors.link`) is reserved for system-like actions such as Current location. Red is reserved for destructive actions and errors.
 
 ## Address search

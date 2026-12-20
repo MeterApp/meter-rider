@@ -2,7 +2,8 @@ import { router } from 'expo-router'
 import { Pressable, Text, View } from 'react-native'
 import { config } from '../../src/auth'
 import { call, useSession } from '../../src/session'
-import { colors, type } from '../../src/theme'
+import { colors } from '../../src/colors'
+import { type } from '../../src/theme'
 import { Card, Chip, Icon, Logo, Message, Row, Screen, Section, Tile, Tiles } from '../../src/ui'
 
 export default function Home() {
