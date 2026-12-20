@@ -4,7 +4,8 @@ import { ActivityIndicator, Text, View } from 'react-native'
 import { money, type Wallet } from '../src/contracts'
 import { openWallet } from '../src/payments'
 import { activityRow, date, offerTerms, voucherTerms } from '../src/savings'
-import { site, useOperation, useSession } from '../src/session'
+import { config } from '../src/auth'
+import { useOperation, useSession } from '../src/session'
 import { report, track } from '../src/telemetry'
 import { colors, type } from '../src/theme'
 import { Button, Card, Message, Row, Screen, Section, Toggle } from '../src/ui'
@@ -49,7 +50,7 @@ export default function WalletScreen() {
     void run(
       'wallet_opened',
       async () => {
-        if ((await openWallet()) === 'web') site(fleet, 'profile/payment-methods')
+        if ((await openWallet()) === 'canceled') return false
       },
       'Couldn’t open your payment methods. Try again.',
     )
@@ -60,6 +61,18 @@ export default function WalletScreen() {
       header
       footer={wallet ? <Button label="Add a code" onPress={() => router.push('/redeem')} /> : undefined}
     >
+      {config && (
+        <Section title="Payment" footer="The method you save becomes your Meter default across fleets. You authorize holds and charges for rides you confirm under the terms shown at booking.">
+          <Card>
+            <Row
+              icon={{ ios: 'creditcard', android: 'credit_card' }}
+              title="Payment methods"
+              subtitle={busy ? 'Please wait…' : 'Add or manage a payment method with Stripe'}
+              onPress={busy ? undefined : payments}
+            />
+          </Card>
+        </Section>
+      )}
       {failed && <Message tone="error">Couldn’t load your wallet. Check your connection and try again.</Message>}
       {wallet === undefined && !failed && <ActivityIndicator color={colors.label} style={{ marginTop: 40 }} />}
       {wallet === null && (
@@ -143,11 +156,6 @@ export default function WalletScreen() {
           )}
         </>
       )}
-      <Section title="Payment">
-        <Card>
-          <Row icon={{ ios: 'creditcard', android: 'credit_card' }} title="Payment methods" subtitle="Cards and Apple Pay, kept by Meter" onPress={payments} />
-        </Card>
-      </Section>
     </Screen>
   )
 }

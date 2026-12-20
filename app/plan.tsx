@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Alert, Keyboard, Platform, Pressable, Text, View } from 'react-native'
 import { config } from '../src/auth'
 import { address, money, type Area, type Estimate, type Savings } from '../src/contracts'
-import { distance, locationLabel, Refusal, type Location as Spot, type Picks, type Point, type Review, type Route, type Search } from '../src/rides'
-import { payBooking } from '../src/payments'
+import { distance, locationLabel, narrowPlaces, PaymentMethodRequired, Refusal, type Location as Spot, type Picks, type Point, type Review, type Route, type Search } from '../src/rides'
+import { openWallet, payBooking } from '../src/payments'
 import { open, site, useOperation, useSession } from '../src/session'
 import { track } from '../src/telemetry'
 import { colors, radius, type } from '../src/theme'
@@ -32,21 +32,38 @@ type Slot = 'pickup' | 'stop' | 'dropoff'
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /** Suggestions for the field being typed in, after the rider pauses, centred on `near` when known. */
-function useSuggestions(query: string, active: boolean, near: Point | null) {
+function useSuggestions(query: string, field: Slot | undefined, near: Point | null) {
   const { api } = useSession()
-  const [search, setSearch] = useState<Search>({ places: [], area: null })
+  const [search, setSearch] = useState<Search & { query: string; field: Slot; near: Point | null }>()
   useEffect(() => {
-    if (!active || query.trim().length < 3) return setSearch({ places: [], area: null })
-    let live = true
-    const timer = setTimeout(() => {
-      void api.places(query, near).then((found) => live && setSearch(found))
-    }, 450)
+    if (!field || query.length < 3) return setSearch(undefined)
+    if (near) void api.prepareSearch()
+    const controller = new AbortController()
+    const started = performance.now()
+    const timer = setTimeout(async () => {
+      const found = await api.places(query, near, controller.signal)
+      if (controller.signal.aborted) return
+      if (__DEV__ && config && !found.unavailable)
+        console.debug('Place search including debounce (ms)', Math.round(performance.now() - started))
+      setSearch((previous) => ({
+        ...found,
+        field,
+        query,
+        near,
+        places: found.unavailable && previous?.field === field && previous.near === near
+          ? narrowPlaces(previous.query, previous.places, query)
+          : found.places,
+      }))
+    }, 300)
     return () => {
-      live = false
       clearTimeout(timer)
+      controller.abort()
     }
-  }, [api, query, active, near])
-  return search
+  }, [api, query, field, near])
+  if (!search || field !== search.field || near !== search.near || query.length < 3)
+    return { places: [], area: null, unavailable: false }
+  if (query === search.query) return search
+  return { places: narrowPlaces(search.query, search.places, query), area: null, unavailable: false }
 }
 
 export default function Plan() {
@@ -69,7 +86,9 @@ export default function Plan() {
   const typed = focus && edited ? spots[focus] : ''
   const { here, request } = useHere()
   const atHere = here.status === 'on' && spots.pickup === here.place
-  const search = useSuggestions(typeof typed === 'string' ? typed : '', !!focus, here.status === 'on' ? here.place : null)
+  const query = typeof typed === 'string' ? typed.trim() : ''
+  const near = here.status === 'on' ? here.place : null
+  const search = useSuggestions(query, focus, near)
   // The area Meter last searched around, kept for the map card between searches.
   const [area, setArea] = useState<Area | null>(null)
   useEffect(() => {
@@ -88,6 +107,7 @@ export default function Plan() {
   const [picks, setPicks] = useState<Picks>({})
   // Whether the rider's credit pays for rides unless they switch it off here.
   const [creditOn, setCreditOn] = useState(true)
+  const [paymentStep, setPaymentStep] = useState<'needed' | 'saved'>()
   const [review, setReview] = useState<Review>()
   const [outcome, finish] = useState<{
     title: string
@@ -95,6 +115,7 @@ export default function Plan() {
     link?: { label: string; url: string } | null
     /** A booked ride whose payment the rider finishes in the app. */
     bookingId?: string | null
+    checkout?: boolean
   }>()
   const { busy, run } = useOperation()
   const set = (slot: Slot, value: Spot) => setSpots((s) => ({ ...s, [slot]: value }))
@@ -158,6 +179,7 @@ export default function Plan() {
   /** Prices the same route again with different savings. */
   function reprice(next: Picks) {
     if (!choices) return
+    setPaymentStep(undefined)
     setPicks(next)
     void run(
       'prices_loaded',
@@ -165,13 +187,23 @@ export default function Plan() {
       'Couldn’t update your savings. Try again.',
     )
   }
+  function addPayment() {
+    void run(
+      'wallet_opened',
+      async () => {
+        if ((await openWallet()) === 'canceled') return false
+        setPaymentStep('saved')
+      },
+      'Couldn’t open your payment methods. Try again.',
+    )
+  }
   function prepare() {
     if (!choices || !chosen) return
     void run(
       'review_opened',
       async () => {
-        setReview(
-          await api.prepare(
+        const preview = await api
+          .prepare(
             {
               ...choices.route,
               ride_option_id: chosen,
@@ -180,15 +212,24 @@ export default function Plan() {
               savings: option?.savings ? picks : undefined,
             },
             quote,
-          ).catch((error: unknown) => {
+          )
+          .catch((error: unknown) => {
+            if (error instanceof PaymentMethodRequired) {
+              if (paymentStep === 'saved') {
+                throw new Refusal('Meter hasn’t confirmed the new default yet. Wait a moment and review again, or check Wallet.')
+              }
+              setPaymentStep('needed')
+              return null
+            }
             // Meter's checkout page can't take wallet savings yet.
             if (error instanceof Refusal && /savings/i.test(error.message))
               throw new Refusal(
                 'Savings can’t be used for this ride yet. Turn off credit, offers and vouchers to book it.',
               )
             throw error
-          }),
-        )
+          })
+        if (!preview) return false
+        setReview(preview)
       },
       'Check the route and time. Some prepaid rides do not support promo codes here. No request was sent to dispatch.',
     )
@@ -208,7 +249,8 @@ export default function Plan() {
                 ? {
                     title: 'Finish checkout',
                     message: 'Your ride is booked once you confirm and pay on Meter’s secure page.',
-                    link: ride.action_link,
+                    link: ride.action_link && { ...ride.action_link, label: 'Finish checkout on Meter' },
+                    checkout: true,
                   }
                 : ride.next_step === 'finish_payment'
                   ? {
@@ -225,10 +267,6 @@ export default function Plan() {
                       link: ride.action_link,
                     },
             )
-            if (checkout && ride.action_link) {
-              track('checkout_opened')
-              await open(ride.action_link.url)
-            }
           } else if ('quote_request' in result && result.quote_request) {
             finish({
               title: config ? 'Quote requested' : 'Preview quote complete',
@@ -256,11 +294,6 @@ export default function Plan() {
       async () => {
         const result = await payBooking(pending.bookingId!)
         if (result === 'canceled') return false
-        if (result === 'web') {
-          if (!pending.link) throw Error('No payment page')
-          await open(pending.link.url)
-          return
-        }
         finish({
           title: 'Ride requested',
           message: fleet.name + ' has your request. Follow it in Activity.',
@@ -293,7 +326,10 @@ export default function Plan() {
                 <Button busy={busy} busyLabel="Opening payment…" label="Pay for ride" onPress={pay} />
               ) : (
                 outcome.link && (
-                  <Button label={outcome.link.label} onPress={() => void open(outcome.link!.url)} />
+                  <Button label={outcome.link.label} onPress={() => {
+                    if (outcome.checkout) track('checkout_opened')
+                    void open(outcome.link!.url)
+                  }} />
                 )
               )}
               <Button
@@ -357,7 +393,7 @@ export default function Plan() {
                     : !config
                       ? 'Confirm preview ride'
                       : checkout
-                        ? 'Continue to checkout'
+                        ? 'Prepare checkout on Meter'
                         : 'Request ride'
                 }
                 onPress={confirm}
@@ -387,26 +423,47 @@ export default function Plan() {
 
   if (choices) {
     const bookable = !!option?.bookable_here
+    const needsCard = paymentStep === 'needed'
+    const label = needsCard
+      ? 'Add payment method'
+      : paymentStep === 'saved'
+        ? 'Review ride'
+        : !option
+          ? 'Choose a ride'
+          : bookable
+            ? 'Choose ' + option.name
+            : 'Book ' + option.name + ' on Meter'
     return (
       <>
         <Stack.Screen options={{ title, gestureEnabled: !busy, headerBackVisible: !busy }} />
         <Screen
           header
           footer={
-            <Button
-              testID="choose"
-              busy={busy}
-              busyLabel="Checking…"
-              disabled={!option}
-              label={!option ? 'Choose a ride' : bookable ? 'Choose ' + option.name : 'Book ' + option.name + ' on Meter'}
-              onPress={() => (bookable ? prepare() : site(fleet, 'booking'))}
-            />
+            <>
+              {needsCard && (
+                <Message>
+                  Save a default payment method for your Meter account. Meter can use it across fleets for rides you confirm, including later holds and charges.
+                </Message>
+              )}
+              {paymentStep === 'saved' && <Message>Payment method saved. Review before booking.</Message>}
+              <Button
+                testID="choose"
+                busy={busy}
+                busyLabel={needsCard ? 'Opening payment…' : 'Checking…'}
+                disabled={!option}
+                label={label}
+                onPress={() => (needsCard ? addPayment() : bookable ? prepare() : site(fleet, 'booking'))}
+              />
+            </>
           }
         >
           <RouteSummary
             from={address(choices.estimate.pickup)}
             to={choices.estimate.dropoff ? address(choices.estimate.dropoff) : ''}
-            onEdit={busy ? undefined : () => setChoices(undefined)}
+            onEdit={busy ? undefined : () => {
+              setPaymentStep(undefined)
+              setChoices(undefined)
+            }}
           />
           <Section title={quote ? 'Ride for the quote' : 'Choose a ride'}>
             <View style={{ gap: 6 }}>
@@ -417,7 +474,11 @@ export default function Plan() {
                     key={o.ride_option_id}
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
-                    onPress={() => choose(o.ride_option_id)}
+                    disabled={busy}
+                    onPress={() => {
+                      setPaymentStep(undefined)
+                      choose(o.ride_option_id)
+                    }}
                     style={{
                       flexDirection: 'row',
                       alignItems: 'center',
@@ -492,15 +553,17 @@ export default function Plan() {
     const v = spots[slot]
     return typeof v === 'string' ? v : v.name
   }
-  const query = typeof typed === 'string' ? typed.trim() : ''
   const pick = (place: Spot) => {
     if (focus) set(focus, place)
     close()
   }
-  const near = here.status === 'on' ? here.place : null
   const results = search.places
     .map((p) => ({ place: p, away: near ? distance(near, p) : null }))
     .sort((a, b) => (a.away && b.away ? a.away.km - b.away.km : 0))
+  const savedMatches = places.filter((p) =>
+    p.toLowerCase().includes(query.toLowerCase()) &&
+    !results.some(({ place }) => sameText(place.address, p)),
+  )
   const lookingAt =
     here.status === 'on'
       ? `Nearest to you first · ${here.area}`
@@ -605,6 +668,26 @@ export default function Plan() {
                 <Text style={[type.footnote, { color: colors.secondary }]}>{lookingAt}</Text>
               </View>
             )}
+            {savedMatches.length > 0 && (
+              <Card>
+                {savedMatches.map((place) => (
+                  <Row
+                    key={place}
+                    icon={{ ios: 'star.fill', android: 'star' }}
+                    title={place}
+                    match={query}
+                    subtitle="Saved on this phone"
+                    chevron={false}
+                    onPress={() => pick(place)}
+                  />
+                ))}
+              </Card>
+            )}
+            {search.unavailable && (
+              <Text style={[type.footnote, { color: colors.secondary }]}>
+                Suggestions paused. Enter the full address, including the city.
+              </Text>
+            )}
             <Card>
               {results.map(({ place: p, away }) => (
                 <Row
@@ -618,6 +701,11 @@ export default function Plan() {
                   onPress={() => pick(p)}
                 />
               ))}
+              {config && results.length > 0 && (
+                <Text style={[type.footnote, { color: colors.label, alignSelf: 'flex-end', margin: 12 }]}>
+                  Google Maps
+                </Text>
+              )}
               {!results.some((r) => sameText(r.place.address, query) || sameText(r.place.name, query)) && (
                 <Row
                   icon={{ ios: 'text.cursor', android: 'edit_location' }}

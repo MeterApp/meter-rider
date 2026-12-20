@@ -7,6 +7,7 @@ import { accessToken, config, hasSession, signIn, signOut } from '../src/auth'
 import { profile, type Fleet } from '../src/fleet'
 import { sample, previewTransport } from '../src/preview'
 import { rider } from '../src/rides'
+import { clearWallet } from '../src/payments'
 import { Session, useOperation } from '../src/session'
 import { enabled, report } from '../src/telemetry'
 import * as Sentry from '@sentry/react-native'
@@ -104,7 +105,10 @@ function Root() {
       'settings',
       async () => {
         await persist([], '')
-        if (config) await signOut()
+        if (config) {
+          await clearWallet().catch(() => report('settings'))
+          await signOut()
+        }
         select(undefined)
         setSignedIn(false)
       },

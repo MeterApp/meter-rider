@@ -1,4 +1,4 @@
-import { MeterMcpClient } from '@meterapp/meter-sdk/client'
+import { MeterMcpClient, MeterMcpError } from '@meterapp/meter-sdk/client'
 import {
   history as bookingPageSchema,
   estimate as rideEstimateSchema,
@@ -18,6 +18,7 @@ import { resource } from './fleet.ts'
 
 /** Meter declined the request; its message is written for riders. */
 export class Refusal extends Error {}
+export class PaymentMethodRequired extends Refusal {}
 
 /** Typed text, or a place the rider picked from search_places. */
 export type Location = string | Place
@@ -32,7 +33,17 @@ function locationArg(location: Location) {
   return { name, address, ...(place_id ? { place_id } : {}), latitude, longitude }
 }
 export type Point = { latitude: number; longitude: number }
-export type Search = { places: Place[]; area: Area | null }
+export type Search = { places: Place[]; area: Area | null; unavailable?: boolean }
+
+// Only narrow suggestions still visible for the same field while the next request runs.
+export function narrowPlaces(previous: string, places: Place[], query: string) {
+  if (!previous || !query.toLowerCase().startsWith(previous.toLowerCase())) return []
+  const words = query.toLowerCase().split(/[\s,]+/).filter(Boolean)
+  return places.filter((place) => {
+    const label = (place.name + ' ' + place.address).toLowerCase()
+    return words.every((word) => label.includes(word))
+  })
+}
 
 /** Searches the app sends in a minute, under Meter's limit of 10 per rider. */
 export const SEARCHES_PER_MINUTE = 8
@@ -93,12 +104,9 @@ export function rider(
   transport: typeof fetch = fetch,
 ) {
   const known = new Set<string>()
-  const found = new Map<string, Search>()
   let searchPausedUntil = 0
-  // Meter allows 10 searches a minute per rider; stay under it so a long address
-  // never trips the limit and its minute-long pause.
+  // Leave headroom for lookups Meter makes to resolve manually typed addresses.
   const searched: number[] = []
-  let last: Search = { places: [], area: null }
   function routeArgs<T extends Route>(route: T) {
     return {
       ...route,
@@ -107,17 +115,21 @@ export function rider(
       ...(route.stops ? { stops: route.stops.map(locationArg) } : {}),
     }
   }
-  async function client() {
+  async function client(signal?: AbortSignal) {
     return new MeterMcpClient({
       url: resource,
       accessToken: await getToken(),
       fetch: async (url, init) => {
         const controller = new AbortController()
-        const timer = setTimeout(() => controller.abort(), 35000)
+        if (signal?.aborted) throw Error('Search canceled')
+        const cancel = () => controller.abort()
+        signal?.addEventListener('abort', cancel)
+        const timer = setTimeout(cancel, signal ? 4000 : 35000)
         try {
           return await transport(url, { ...init, signal: controller.signal })
         } finally {
           clearTimeout(timer)
+          signal?.removeEventListener('abort', cancel)
         }
       },
     })
@@ -125,9 +137,16 @@ export function rider(
   async function call<K extends keyof typeof schema>(
     name: K,
     args: Record<string, unknown>,
+    signal?: AbortSignal,
   ): Promise<Output<K>> {
-    const result = await (await client()).callTool(name, args)
+    const result = await (await client(signal)).callTool(name, args)
     if (result.isError) {
+      if (name === 'search_places' && result.structuredContent?.code === 'rate_limited') {
+        const seconds = result.structuredContent.retry_after_seconds
+        pauseSearch(typeof seconds === 'number' && seconds > 0 ? seconds : 60)
+      }
+      if (name === 'request_ride' && result.structuredContent?.reason === 'payment_method_required')
+        throw new PaymentMethodRequired('Add a payment method before requesting this ride.')
       const text = (result.content as { type: string; text?: string }[] | undefined)?.find(
         (c) => c.type === 'text' && c.text,
       )?.text
@@ -169,34 +188,35 @@ export function rider(
     reviews.add(review)
     return review
   }
+  function pauseSearch(seconds: number) {
+    searchPausedUntil = Math.max(searchPausedUntil, Date.now() + seconds * 1000)
+  }
   const api = {
-    /** Address suggestions through Meter's rider API; the app ships no maps key.
-     * With the rider's position, search starts there; without it Meter guesses
-     * the area from the request's network. Empty when the server refuses or
-     * rate-limits, so typing still works. Past the per-minute budget it keeps
-     * the last results instead of asking again. */
-    async places(query: string, near?: Point | null): Promise<Search> {
-      const key = query.trim().toLowerCase()
-      if (key.length < 3 || Date.now() < searchPausedUntil) return { places: [], area: null }
-      const point = near && (await takes('search_places', 'near').catch(() => false)) ? near : null
-      const id = point ? `${key}@${point.latitude.toFixed(2)},${point.longitude.toFixed(2)}` : key
-      const cached = found.get(id)
-      if (cached) return (last = cached)
-      while (searched.length && Date.now() - searched[0]! > 60000) searched.shift()
-      if (searched.length >= SEARCHES_PER_MINUTE) return last
+    // Overlap tool discovery with typing. No address or position is sent here.
+    prepareSearch: () => takes('search_places', 'near').catch(() => false),
+    async places(query: string, near?: Point | null, signal?: AbortSignal): Promise<Search> {
+      const empty = { places: [], area: null }
+      const unavailable = { ...empty, unavailable: true }
+      if (query.trim().length < 3 || signal?.aborted) return empty
+      if (Date.now() < searchPausedUntil) return unavailable
+      const point = near && (await api.prepareSearch()) ? near : null
+      if (signal?.aborted) return empty
+      while (searched.length && Date.now() - searched[0]! >= 60000) searched.shift()
+      if (searched.length >= SEARCHES_PER_MINUTE) return unavailable
       searched.push(Date.now())
       try {
         const result = await call('search_places', {
           query: query.trim(),
           limit: 5,
           ...(point ? { near: { latitude: point.latitude, longitude: point.longitude } } : {}),
-        })
-        const search = { places: result.places, area: result.area ?? null }
-        found.set(id, search)
-        return (last = search)
-      } catch {
-        searchPausedUntil = Date.now() + 60000
-        return { places: [], area: null }
+        }, signal)
+        if (signal?.aborted) return empty
+        return { places: result.places, area: result.area ?? null }
+      } catch (error) {
+        if (signal?.aborted) return empty
+        // Temporary network faults shouldn't disable search for the next minute.
+        if (error instanceof MeterMcpError && error.status === 429) pauseSearch(60)
+        return unavailable
       }
     },
     supportsQuotes: () => has('request_quote'),

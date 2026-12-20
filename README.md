@@ -33,7 +33,11 @@ The first command checks the live fleet profile. The second registers a public O
 
 Keep rider.json with your build settings. Git ignores it and EAS includes it. Repeating setup for the same fleet and identifier reuses the client. To restore an existing registration on a different machine, copy the file or supply the same identifier and `--client PUBLIC_CLIENT_UUID`. The callback is exactly `com.yourcompany.rider://oauth` for that identifier. Setup never needs a fleet token or a Supabase secret. [See how access works](SECURITY.md).
 
-For in-app payments, send Meter the client ID that `configure` prints so it can bind it to your fleet. For Apple Pay, create the merchant ID `merchant.<your app identifier>` in your Apple team, upload the certificate Meter's Stripe account issues for it, and add `--merchant merchant.com.yourcompany.rider` to `configure`. Without a merchant ID the payment sheet offers cards and Google Pay.
+### Enable in-app payments
+
+Send Meter the client ID printed by `configure` for verification and binding to your fleet. **Account → Wallet → Payment methods** opens Stripe’s native PaymentSheet once bound. A rider with no usable card can also add a method during ride review. Saving a method does not book a ride. Unbound apps explain that setup is unavailable and never open a browser from Wallet.
+
+Apple Pay is optional. Use the fleet’s own merchant ID with `configure --merchant`. Follow the [Apple Pay release steps](docs/apple-pay.md) to preview App Store Connect changes with `npm run apple-pay`, complete the Stripe certificate exchange and check the signed build. Card setup works without Apple Pay.
 
 ### Install on your phone
 
@@ -48,9 +52,9 @@ Launch the rebuilt app and continue with Meter. **A configured build can create 
 ## Included
 
 - Immediate and scheduled rides, optional stop, address suggestions as you type, opt-in foreground pickup location, passenger count, prices, promo entry, driver notes and quote requests.
-- Review before sending a request. The fleet's settings determine payment. Once Meter binds the app's OAuth client to the fleet (`configure` prints the client ID), prepaid rides book with the rider's saved card, and **Pay for ride** opens Stripe's payment sheet in the app when a hold needs the rider. Until then, or when the fleet takes no card payments in apps, riders finish on Meter, including card setup. A checkout link alone is a draft. Check Activity after payment. Some prepaid flows require applying promotions on Meter.
+- Review before sending a request. The fleet's settings determine payment. Once Meter binds the app's OAuth client to the fleet (`configure` prints the client ID), prepaid rides book with the rider's saved card, and **Pay for ride** opens Stripe's payment sheet in the app when a hold needs the rider. If Meter returns a hosted checkout draft, riders must explicitly choose **Finish checkout on Meter**. A checkout link alone is a draft. Check Activity after payment. Some prepaid flows require applying promotions on Meter.
 - Activity shows the latest 50 fleet rides, including pending payments. Open a ride for status, driver details, manual refresh, available tracking, receipt and tip links, cancellation review or rebooking.
-- Saved destinations and pickup notes live on this phone until sign-out. Wallet opens Stripe's payment sheet for the rider's Meter wallet once the app is bound, and Meter's page before that. Profile, quotes, hourly bookings and shuttle tickets use the fleet's hosted Meter pages. If the server does not advertise native quote requests, Get a quote opens the fleet’s hosted form. Browser pages can require separate sign-in. Sharing sends the public booking link without a referral reward.
+- Saved destinations and pickup notes live on this phone until sign-out. Profile, quotes, hourly bookings and shuttle tickets use the fleet's hosted Meter pages. If the server does not advertise native quote requests, Get a quote opens the fleet’s hosted form. Browser pages can require separate sign-in. Sharing sends the public booking link without a referral reward.
 
 This is an English-language starter. Automated trusted-contact sharing, earned referral credits, push notifications, native shuttle ticketing, live maps and store publishing are outside this release. For managed publishing, see Rider app in your Meter dashboard. Your business retains its own store accounts and approval decisions.
 
