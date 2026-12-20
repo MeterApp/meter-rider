@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { previewTransport } from '../src/preview.ts'
-import { distance, Refusal, rider, SEARCHES_PER_MINUTE } from '../src/rides.ts'
+import { distance, narrowPlaces, PaymentMethodRequired, Refusal, rider, SEARCHES_PER_MINUTE } from '../src/rides.ts'
 import { link, lookup, registration, profile, resource } from '../src/fleet.ts'
 import { scrub } from '../src/scrub.ts'
 import { activityRow, offerTerms, voucherTerms } from '../src/savings.ts'
@@ -194,10 +194,10 @@ test('picked places are priced as exact points and search fails quietly', async 
     const request = JSON.parse(init.body)
     calls.push(request.params)
     if (request.params.name === 'search_places')
-      return Response.json({ jsonrpc: '2.0', id: request.id, error: { code: -32000, message: 'Too many' } })
+      return Response.json({ jsonrpc: '2.0', id: request.id, result: { isError: true, structuredContent: { code: 'rate_limited', retry_after_seconds: 15 } } })
     return previewTransport()(_, init)
   })
-  const none = { places: [], area: null }
+  const none = { places: [], area: null, unavailable: true }
   assert.deepEqual(await api.places('Newark airport'), none)
   assert.deepEqual(await api.places('Newark airport again'), none, 'paused after a refusal')
   assert.equal(calls.filter((c) => c.name === 'search_places').length, 1)
@@ -235,15 +235,17 @@ test('search starts at the rider when the server takes a position, and says wher
 test('typing a street address finds it and never trips Meter\'s search limit', async () => {
   const { api, requests } = fixture()
   const address = '1250 Broadway, New York'
-  let last
-  for (let n = 3; n <= address.length; n++) last = await api.places(address.slice(0, n))
+  const first = await api.places('125')
+  for (let n = 4; n <= address.length; n++) await api.places(address.slice(0, n))
   const sent = requests.filter((r) => r.name === 'search_places').length
   assert.equal(sent, SEARCHES_PER_MINUTE, 'stays under the 10 a minute Meter allows')
   assert.ok(SEARCHES_PER_MINUTE < 10)
-  assert.equal(last.places[0]?.name, '1250 Broadway', 'keeps the last results once the budget is spent')
-  await api.places('broadway 1250')
+  assert.equal(narrowPlaces('125', first.places, address)[0]?.name, '1250 Broadway')
+  assert.deepEqual(narrowPlaces('125', first.places, '1250 Broadway, London'), [])
+  assert.deepEqual(narrowPlaces('125', first.places, 'JFK'), [])
+  assert.deepEqual((await api.places('JFK')).places, [], 'never substitute another field’s results')
   assert.equal(requests.filter((r) => r.name === 'search_places').length, sent, 'no new search within the minute')
-  assert.equal((await api.places('1250 broad')).places[0]?.name, '1250 Broadway', 'an earlier search still answers from memory')
+  assert.equal((await api.places('1250 broad')).unavailable, true)
 })
 
 test('distances read in the rider\'s units', () => {
@@ -381,4 +383,39 @@ test('offers, vouchers and activity read as plain terms', async () => {
   assert.deepEqual(rows.map((r) => r.amount), ['−$12.40', '+$5.00', '+5 rides', '+$7.86'])
   assert.equal(rows[1].title, 'Support credit from Harbor Cars')
   assert.equal(rows[2].title, 'Voucher added')
+})
+
+test('editing aborts in-flight search without disabling subsequent searches', async () => {
+  const preview = previewTransport()
+  const started = Promise.withResolvers()
+  const api = rider('preview', async () => 'token', async (url, init) => {
+    const query = JSON.parse(init.body).params.arguments.query
+    if (query === 'offline') throw Error('offline')
+    if (query !== 'Newark') return preview(url, init)
+    started.resolve(init.signal)
+    return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Error('cancel'))))
+  })
+  const controller = new AbortController()
+  const pending = api.places('Newark', null, controller.signal)
+  const transport = await started.promise
+  controller.abort()
+  assert.equal(transport.aborted, true)
+  assert.deepEqual((await pending).places, [])
+  assert.equal((await api.places('offline')).unavailable, true)
+  assert.equal((await api.places('JFK')).places[0].name, 'JFK Airport Terminal 4')
+})
+
+test('a missing card is actionable during review and never triggers a booking', async () => {
+  const requests = []
+  const api = rider('preview', async () => 'token', async (_, init) => {
+    const request = JSON.parse(init.body)
+    requests.push(request.params)
+    return Response.json({
+      jsonrpc: '2.0', id: request.id,
+      result: { isError: true, structuredContent: { reason: 'payment_method_required' } },
+    })
+  })
+  await assert.rejects(api.prepare(selection, false), PaymentMethodRequired)
+  assert.equal(requests.length, 1)
+  assert.equal(requests[0].arguments.dry_run, true)
 })

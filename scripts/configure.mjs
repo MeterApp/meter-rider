@@ -47,7 +47,7 @@ if (!values.check) {
     if (registration.client_secret) throw Error('Expected a public client')
     clientId = registration.client_id
   }
-  const merchantId = values.merchant ?? (prior?.fleetId === fleet.id ? prior.merchantId : undefined)
+  const merchantId = values.merchant ?? (prior?.fleetId === fleet.id && prior?.identifier === identifier ? prior.merchantId : undefined)
   const config = {
     fleetId: fleet.id,
     identifier,
@@ -60,7 +60,7 @@ if (!values.check) {
   console.log(
     'In-app payments: ask Meter to bind OAuth client ' +
       config.clientId +
-      ' to this fleet. Until then riders pay on Meter’s page.',
+      ' to this fleet. Wallet setup requires this binding.',
   )
   if (!merchantId)
     console.log('Apple Pay: pass --merchant with the fleet’s Apple Pay merchant ID to offer it.')

@@ -35,13 +35,13 @@ The app follows stock iOS dark mode. Black backgrounds, grouped cards and a sing
 - Tapping an address field turns the plan screen into a full-screen picker. The route card stays on top, the rest of the form and the primary button step aside, and "Done" in the header (or Return) closes it. Picking a place closes it too.
 - Tapping a filled field selects its text, so typing replaces it, and iOS shows its clear button while editing.
 - Before the rider types, the picker shows where search is looking (`MapContext`), then saved places. For pickup it also offers Current location.
-- Fields suggest places and street addresses after 3 characters and a 450 ms pause. Results show the typed text in bold, and their distance when the rider's position is known, nearest first. A picked place keeps its coordinates and shows its name.
+- Fields suggest places and street addresses after 3 characters and a 300 ms pause. Results show the typed text in bold, and their distance when the rider's position is known, nearest first. A picked place keeps its coordinates and shows its name.
 - The last row is always "Use “what you typed”" unless a result already matches it exactly, so a street address search doesn't find can still be chosen. Meter works out where it is when the rider sees prices.
-- The suggestions come from Meter's `search_places` tool, so the app needs no maps key. Meter allows 10 searches a minute per rider, and an address takes many keystrokes, so the app sends at most 8 a minute and keeps showing the last results past that. If search is refused anyway, the field keeps working as plain text for a minute before searching again.
+- The suggestions come from Meter's `search_places` tool, so the app needs no maps key. Meter allows 10 searches a minute per rider, and an address takes many keystrokes, so the app sends at most 8 a minute and honors server rate limits. Saved addresses filter immediately. Edits cancel pending requests and only matching rows from the active field stay visible. If suggestions pause, the rider can still type an address. Connected builds identify Google Maps results separately from saved and manually entered addresses.
 
 ### Location on and off
 
 - The app only reads the location permission when the plan screen opens. It never asks then. The question comes from the rider tapping "Use precise location". Once declined, that button opens Settings.
 - **On:** pickup starts as Current location (blue, per Color), search sends the position as `near`, and results show distances.
-- **Off:** search sends no position. Meter centres it on the area it guesses from the request's network and returns that `area` marked approximate. The app labels it "Around Brooklyn, NY · approximate" and never sees or sends an IP address.
+- **Off:** search sends no position. Meter may bias the results by country. If the response includes an approximate `area`, the app labels it "Around Brooklyn, NY · approximate".
 - `near` is sent only to a server whose `search_places` lists it, because older servers refuse arguments they don't know.

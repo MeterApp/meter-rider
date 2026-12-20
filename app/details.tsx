@@ -67,28 +67,27 @@ export default function Details() {
     )
   }
   const ended = ['completed', 'canceled'].includes(ride?.status ?? current.status)
-  function pay(fallback: string) {
+  function pay() {
     void run(
       'payment_finished',
       async () => {
         const result = await payBooking(id)
         if (result === 'canceled') return false
-        if (result === 'web') await open(fallback)
-        else retry(attempt + 1)
+        retry(attempt + 1)
       },
       'Payment didn’t go through. Try again, or call dispatch.',
     )
   }
-  const primary = ride?.track_url
-    ? ride.requires_payment_action && config
-      ? { label: 'Pay for ride', onPress: () => pay(ride.track_url!) }
-      : {
+  const primary = ride?.requires_payment_action && config
+    ? { label: 'Pay for ride', onPress: pay }
+    : ride?.track_url
+      ? {
           label: ride.requires_payment_action ? 'Finish payment on Meter' : 'Track ride',
           onPress: () => void open(ride.track_url!),
         }
-    : ended && current.dropoff
-      ? { label: 'Rebook this ride', onPress: () => router.push('/plan?mode=again') }
-      : null
+      : ended && current.dropoff
+        ? { label: 'Rebook this ride', onPress: () => router.push('/plan?mode=again') }
+        : null
   const state = (ride?.trip_state || current.status).replaceAll('_', ' ')
   return (
     <Screen header footer={primary ? <Button busy={busy} busyLabel="Opening payment…" label={primary.label} onPress={primary.onPress} /> : undefined}>

@@ -4,6 +4,9 @@ node_modules/
 *.local
 *.log
 *.p8
+*.cer
+*.csr
+*.certSigningRequest
 *.p12
 *.mobileprovision
 *.keystore

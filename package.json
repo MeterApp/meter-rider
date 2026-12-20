@@ -4,6 +4,7 @@
   "description": "A fleet-branded Expo rider app powered by Meter Rides.",
   "main": "expo-router/entry",
   "scripts": {
+    "apple-pay": "node scripts/apple-pay.mjs",
     "configure": "node scripts/configure.mjs",
     "start": "expo start",
     "ios": "expo run:ios",
