@@ -20,6 +20,7 @@ export const palettes = {
     warning: '#FF9F0A',
     map: '#16191D',
     road: '#2A3038',
+    mapChip: 'rgba(0,0,0,0.72)', // a caption over the map
     onLink: '#FFFFFF', // labels on blue, and the location dot's rim
   },
   light: {
@@ -36,6 +37,7 @@ export const palettes = {
     warning: '#FF9500',
     map: '#E4E8EE',
     road: '#FFFFFF',
+    mapChip: 'rgba(255,255,255,0.85)',
     onLink: '#FFFFFF',
   },
 } as const satisfies Record<Scheme, Record<string, string>>

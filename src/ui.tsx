@@ -32,6 +32,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { brandColors, colors } from './colors'
+import { routeShape, type Point } from './route'
 import { radius, space, type } from './theme'
 
 /** accent: text, icons, borders. fill + onFill: the primary button and badges. */
@@ -328,6 +329,68 @@ export function MapContext({
   )
 }
 
+/**
+ * Where the ride goes, drawn from its stops' coordinates: pickup circle,
+ * small dots for stops, drop-off square, joined by a line in the brand tint.
+ * The streets are a backdrop, not a real map, and the line is not the road
+ * the driver takes; `caption` says how far it is.
+ */
+export function RouteMap({ points, caption, label }: { points: Point[]; caption: string | null; label: string }) {
+  const { accent: tint } = useTheme()
+  const [size, setSize] = useState<{ width: number; height: number }>()
+  const shape = size ? routeShape(points, size.width, size.height) : null
+  const last = (shape?.stops.length ?? 0) - 1
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={caption ? `${label}. ${caption}` : label}
+      style={styles.routeMap}
+      onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+    >
+      {['16%', '44%', '71%', '92%'].map((top) => (
+        <View key={top} style={[styles.road, { top: top as `${number}%`, left: 0, right: 0, height: 6 }]} />
+      ))}
+      {['11%', '37%', '64%', '86%'].map((left) => (
+        <View key={left} style={[styles.road, { left: left as `${number}%`, top: 0, bottom: 0, width: 6 }]} />
+      ))}
+      {shape?.pieces.map((p, i) => (
+        <View
+          key={i}
+          style={{
+            position: 'absolute',
+            // Square pieces that overlap a little join without notches; the marks cover the ends.
+            left: p.x - (p.length + 3) / 2,
+            top: p.y - 2.5,
+            width: p.length + 3,
+            height: 5,
+            backgroundColor: tint,
+            transform: [{ rotate: `${p.angle}rad` }],
+          }}
+        />
+      ))}
+      {shape?.stops.map((p, i) =>
+        i === 0 ? (
+          <View key={i} style={[styles.pickupMark, { left: p.x - 9, top: p.y - 9 }]}>
+            <View style={styles.pickupCore} />
+          </View>
+        ) : i === last ? (
+          <View key={i} style={[styles.dropoffMark, { left: p.x - 9, top: p.y - 9 }]}>
+            <View style={styles.dropoffCore} />
+          </View>
+        ) : (
+          <View key={i} style={[styles.stopMark, { left: p.x - 6, top: p.y - 6 }]} />
+        ),
+      )}
+      {caption && (
+        <View style={styles.mapChip}>
+          <Text style={[type.subhead, styles.label, { fontWeight: '600' }]}>{caption}</Text>
+        </View>
+      )}
+    </View>
+  )
+}
+
 /** A row with an on/off switch. The whole row is the control. */
 export function Toggle({
   title,
@@ -602,6 +665,38 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   road: { position: 'absolute', backgroundColor: colors.road },
+  routeMap: { height: 240, borderRadius: 22, overflow: 'hidden', backgroundColor: colors.map },
+  pickupMark: {
+    position: 'absolute',
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.label,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickupCore: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.background },
+  dropoffMark: {
+    position: 'absolute',
+    width: 18,
+    height: 18,
+    borderRadius: 3,
+    backgroundColor: colors.label,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dropoffCore: { width: 8, height: 8, backgroundColor: colors.background },
+  stopMark: { position: 'absolute', width: 12, height: 12, borderRadius: 6, borderWidth: 3, borderColor: colors.label, backgroundColor: colors.background },
+  mapChip: {
+    position: 'absolute',
+    left: 12,
+    bottom: 12,
+    height: 32,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    justifyContent: 'center',
+    backgroundColor: colors.mapChip,
+  },
   halo: {
     width: 36,
     height: 36,

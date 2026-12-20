@@ -1,5 +1,6 @@
 import type { Booking, Offer, Savings, Voucher, Wallet } from './contracts.ts'
 import type { Fleet } from './fleet.ts'
+import { straightKm } from './route.ts'
 export const sample: Fleet = {
   id: 'preview',
   slug: 'preview',
@@ -385,6 +386,7 @@ export function previewTransport(): typeof fetch {
         fleet_id: sample.id,
         pickup,
         dropoff,
+        ...trip(a.pickup, a.dropoff),
         options: options
           .filter((o) => o.capacity >= a.passengers)
           .map((o) =>
@@ -453,6 +455,17 @@ export function previewTransport(): typeof fetch {
     } else throw Error('Unknown sample action')
     return reply(id, { structuredContent: data, content: [] })
   }
+}
+
+/** Road distance and time like Meter's: a third longer than a straight line, at city speed. */
+function trip(from: unknown, to: unknown) {
+  const at = (v: unknown) =>
+    v && typeof v === 'object' && 'latitude' in v ? (v as { latitude: number; longitude: number }) : null
+  const a = at(from),
+    b = at(to)
+  if (!a || !b) return { distance_meters: 21400, duration_seconds: 2280 }
+  const meters = straightKm(a, b) * 1000 * 1.3
+  return { distance_meters: Math.round(meters), duration_seconds: Math.round(meters / 6 + 240) }
 }
 
 function toAirport(...places: { address: string; name: string | null }[]) {
