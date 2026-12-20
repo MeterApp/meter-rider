@@ -104,7 +104,11 @@ export const places = z.object({
       longitude: z.number(),
     }),
   ),
+  // Where Meter centred the search: the rider's position when the app sent
+  // one, else its own guess from the request's network (approximate).
+  area: z.object({ label: text, approximate: z.boolean() }).nullish(),
 })
+export type Area = NonNullable<z.infer<typeof places>['area']>
 export type Place = z.infer<typeof places>['places'][number]
 
 // Wallet, offers, vouchers and referrals with this fleet. Credit comes from
