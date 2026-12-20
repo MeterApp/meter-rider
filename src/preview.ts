@@ -302,7 +302,7 @@ export function previewTransport(): typeof fetch {
       return reply(body.id, {
         tools: tools.map((name) => ({
           name,
-          inputSchema: { type: 'object', properties: name === 'search_places' ? { query: {}, limit: {}, near: {} } : {} },
+          inputSchema: { type: 'object', properties: name === 'search_places' ? { query: {}, limit: {}, near: {}, area: {} } : {} },
         })),
       })
     const {
@@ -333,7 +333,7 @@ export function previewTransport(): typeof fetch {
               .filter(Boolean)
               .every((w) => (title + ' ' + line).toLowerCase().includes(w)),
           )
-          .slice(0, Number(a.limit) || 6)
+          .slice(0, Number(a.limit) || 5)
           .map(([title, line, latitude, longitude], i) => ({
             name: title,
             address: title + ', ' + line,
@@ -341,7 +341,9 @@ export function previewTransport(): typeof fetch {
             latitude,
             longitude,
           })),
-        area: near ? { label: 'Williamsburg', approximate: false } : { label: 'Brooklyn, NY', approximate: true },
+        ...(a.area ? {
+          area: near ? { label: 'Williamsburg', approximate: false } : { label: 'Brooklyn, NY', approximate: true },
+        } : {}),
       }
     } else if (name === 'list_bookings') data = { items: bookings }
     else if (name === 'get_ride_status' && booking) {

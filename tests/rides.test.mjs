@@ -212,9 +212,11 @@ test('search starts at the rider when the server takes a position, and says wher
   const here = { latitude: 40.7222, longitude: -73.9625 }
   const { api, requests } = fixture()
   const near = await api.places('tac', here)
-  assert.deepEqual(near.area, { label: 'Williamsburg', approximate: false })
+  assert.equal(near.area, null, 'the device already provides the area for a precise location')
   assert.deepEqual(requests.find((r) => r.name === 'search_places').arguments.near, here)
   const anywhere = await api.places('Kent')
+  const searches = requests.filter((r) => r.name === 'search_places')
+  assert.deepEqual(searches[1].arguments, { query: 'Kent', limit: 5, area: true })
   assert.deepEqual(anywhere.area, { label: 'Brooklyn, NY', approximate: true }, 'without a position Meter guesses from the network')
   assert.equal((await api.places('ke')).places.length, 0, 'two letters are too little to search')
 
@@ -229,7 +231,21 @@ test('search starts at the rider when the server takes a position, and says wher
   })
   assert.ok((await older.places('Kent', here)).places.length > 0)
   const sent = calls.find((c) => c.params?.name === 'search_places').params.arguments
-  assert.ok(!('near' in sent), 'an older server refuses unknown arguments')
+  assert.deepEqual(sent, { query: 'Kent', limit: 5 }, 'older servers refuse unknown arguments')
+  assert.equal((await older.places('Kent')).area, null)
+  assert.deepEqual(calls.at(-1).params.arguments, { query: 'Kent', limit: 5 })
+})
+
+test('a Brooklyn prefix reaches search_places intact and the chosen point reaches pricing', async () => {
+  const { api, requests } = fixture()
+  const here = { latitude: 40.72, longitude: -73.955 }
+  const { places } = await api.places('390 wyt', here)
+  assert.deepEqual(requests.find((r) => r.name === 'search_places').arguments,
+    { query: '390 wyt', limit: 5, near: here })
+  const [wythe] = places
+  assert.equal(wythe.name, '390 Wythe Ave')
+  await api.prices({ ...route, dropoff: wythe })
+  assert.deepEqual(requests.find((r) => r.name === 'estimate_ride').arguments.dropoff, wythe)
 })
 
 test('typing a street address finds it and never trips Meter\'s search limit', async () => {
@@ -389,7 +405,7 @@ test('editing aborts in-flight search without disabling subsequent searches', as
   const preview = previewTransport()
   const started = Promise.withResolvers()
   const api = rider('preview', async () => 'token', async (url, init) => {
-    const query = JSON.parse(init.body).params.arguments.query
+    const query = JSON.parse(init.body).params.arguments?.query
     if (query === 'offline') throw Error('offline')
     if (query !== 'Newark') return preview(url, init)
     started.resolve(init.signal)

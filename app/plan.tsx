@@ -37,7 +37,7 @@ function useSuggestions(query: string, field: Slot | undefined, near: Point | nu
   const [search, setSearch] = useState<Search & { query: string; field: Slot; near: Point | null }>()
   useEffect(() => {
     if (!field || query.length < 3) return setSearch(undefined)
-    if (near) void api.prepareSearch()
+    void api.prepareSearch()
     const controller = new AbortController()
     const started = performance.now()
     const timer = setTimeout(async () => {

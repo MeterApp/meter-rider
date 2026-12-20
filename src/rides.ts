@@ -173,8 +173,6 @@ export function rider(
     return listed
   }
   const has = (tool: string) => tools().then((t) => t.has(tool))
-  /** Whether the server's tool takes this argument; older servers refuse unknown ones. */
-  const takes = (tool: string, arg: string) => tools().then((t) => !!t.get(tool)?.has(arg))
   const reviews = new WeakSet<Review>()
   async function preview(action: Action, args: Record<string, unknown>) {
     const response = await call(action, { ...args, dry_run: true })
@@ -193,13 +191,16 @@ export function rider(
   }
   const api = {
     // Overlap tool discovery with typing. No address or position is sent here.
-    prepareSearch: () => takes('search_places', 'near').catch(() => false),
+    prepareSearch: () => tools().then((list) => list.get('search_places')).catch(() => undefined),
     async places(query: string, near?: Point | null, signal?: AbortSignal): Promise<Search> {
       const empty = { places: [], area: null }
       const unavailable = { ...empty, unavailable: true }
       if (query.trim().length < 3 || signal?.aborted) return empty
       if (Date.now() < searchPausedUntil) return unavailable
-      const point = near && (await api.prepareSearch()) ? near : null
+      const supported = await api.prepareSearch()
+      // With GPS, the device already provides the area label. Asking for it again
+      // would add a reverse geocode in the backend on the path to suggestions.
+      const point = supported?.has('near') ? near : null
       if (signal?.aborted) return empty
       while (searched.length && Date.now() - searched[0]! >= 60000) searched.shift()
       if (searched.length >= SEARCHES_PER_MINUTE) return unavailable
@@ -209,6 +210,7 @@ export function rider(
           query: query.trim(),
           limit: 5,
           ...(point ? { near: { latitude: point.latitude, longitude: point.longitude } } : {}),
+          ...(!point && supported?.has('area') ? { area: true } : {}),
         }, signal)
         if (signal?.aborted) return empty
         return { places: result.places, area: result.area ?? null }
