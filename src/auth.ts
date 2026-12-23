@@ -11,6 +11,10 @@ export const config = (settings?.fleetId ? settings : null) as {
   name: string
   merchantId?: string
 } | null
+/** The name, color and logo from brand.json that dress the offline preview. */
+export const previewBrand: { name?: string; color?: string; logo?: string } | null = config
+  ? null
+  : (Constants.expoConfig?.extra?.brand ?? null)
 const discovery = {
   authorizationEndpoint: issuer + '/oauth/authorize',
   tokenEndpoint: issuer + '/oauth/token',

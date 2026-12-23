@@ -15,7 +15,9 @@ const {
 })
 if (!setupKey.safeParse(input).success)
   throw Error(
-    'Usage: npm run configure -- RIDER_APP_KEY [--check] [--id com.company.rider] [--merchant merchant.com.company.rider]',
+    'Usage: npm run configure -- RIDER_APP_KEY [--check] [--id com.company.rider] [--merchant merchant.com.company.rider]\n' +
+      'The key starts with rider_pk_. The fleet owner creates it at https://www.meterapp.co/app/fleet/rider-app (Generate key).\n' +
+      'No key yet? The offline preview needs none: npm run ios or npm run android.',
   )
 if (values.merchant && !/^merchant(\.[A-Za-z0-9-]+)+$/.test(values.merchant))
   throw Error(
@@ -25,6 +27,10 @@ const fleet = await profile(input, AbortSignal.timeout(15000))
 const identifier = values.id ?? 'co.meterapp.rider.f' + fleet.id.replaceAll('-', '')
 const body = registration(fleet.name, fleet.slug, identifier)
 console.log(fleet.name, '\nCallback:', body.redirect_uris[0])
+if (values.check)
+  console.log(
+    'Check only: nothing was registered or saved. Run again without --check to register this app with Meter and write rider.json.',
+  )
 if (!values.check) {
   const prior = existsSync('rider.json') ? JSON.parse(readFileSync('rider.json', 'utf8')) : null
   let clientId =
@@ -58,7 +64,7 @@ if (!values.check) {
   writeFileSync('rider.json', JSON.stringify(config, null, 2) + '\n')
   console.log('Saved rider.json. Rebuild the native app before running.')
   console.log(
-    'In-app payments: ask Meter to bind OAuth client ' +
+    'In-app payments: email hello@meterapp.co to bind OAuth client ' +
       config.clientId +
       ' to this fleet. Wallet setup requires this binding.',
   )

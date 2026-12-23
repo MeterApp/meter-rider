@@ -1,12 +1,41 @@
 # Meter Rider
 
-An open-source iPhone and Android rider app for one Meter fleet. Built with Expo SDK 58, React Native, Expo UI and Expo Router native tabs and stacks. It looks like stock iOS in light and dark mode, following the system, and the fleet's color is its one tint. The connected app uses the fleet's public name, logo, color, phone number and ride options.
+An open-source, white-label taxi booking app for iPhone and Android. A taxi, limo, black car or shuttle company that runs on [Meter](https://www.meterapp.co/fleet) uses it to give riders an app under its own name, logo and color. Built with Expo SDK 58, React Native, Expo UI and Expo Router native tabs and stacks. It looks like stock iOS in light and dark mode, following the system, and the fleet's color is its one tint. The connected app uses the fleet's public name, logo, color, phone number and ride options.
 
 <p>
   <img width="30%" alt="Home with fleet name and ride actions" src="docs/home.png">
   <img width="30%" alt="Ride options and prices" src="docs/choices.png">
   <img width="30%" alt="Review before booking" src="docs/review.png">
 </p>
+
+## What's free and what needs a Meter account
+
+| You want to | You need | Cost |
+| --- | --- | --- |
+| Read, change or fork the code | Nothing | Free, [MIT](LICENSE) |
+| Run the offline preview, with your own name and color | Nothing | Free, no account |
+| Connect the app to your fleet | A Meter fleet with a published profile, and a setup key from its owner | [Meter Fleet plan](https://www.meterapp.co/pricing), with a free trial for first-time subscribers |
+| Take card payments in the app | Meter Pay, and [Meter's binding](#enable-in-app-payments) of your app to your fleet | [One processing fee per payment](https://help.meterapp.co/en/articles/14053495-about-meter-pay). [Fleet Pricing](https://help.meterapp.co/en/articles/10453928-fleet-pricing) says app rides carry no commission |
+| Have Meter build and publish the app | An active Meter Fleet plan | [Included](https://help.meterapp.co/en/articles/19157192-publish-a-rider-app-under-your-fleet-s-name) |
+| Put the app in the stores | Your own company developer accounts | Paid to [Apple](https://developer.apple.com/programs/enroll/) each year and [Google](https://support.google.com/googleplay/android-developer/answer/6112435) once |
+
+This app books through Meter. It doesn't include a dispatch backend and doesn't work with another one.
+
+**No fleet on Meter yet?** [Start one](https://www.meterapp.co/fleet/onboarding) from your business name or website. You can look at a draft before making an account, and create a setup key before you subscribe.
+
+## Two ways to get your app
+
+1. **Meter builds it.** The fleet owner opens [Rider app](https://www.meterapp.co/app/fleet/rider-app) in the dashboard, generates a key, invites Meter to the company's store account and chooses **Request release help**. You don't need this repository. [Follow the guide](https://help.meterapp.co/en/articles/19157192-publish-a-rider-app-under-your-fleet-s-name).
+2. **You build it.** Use this repository to change the app or run your own releases. The steps are below.
+
+Either way the company owns the app and its store accounts. Choose the first unless you want to change the code.
+
+**Setting this up for someone else, or as an AI agent?** You can do the preview, the icons and the checks alone. Ask the fleet owner for these, because each needs their sign-in or decision:
+
+- The setup key, which starts with `rider_pk_`, from the [Rider app page](https://www.meterapp.co/app/fleet/rider-app). Only the fleet owner can create it.
+- A permanent app identifier based on a domain they own, such as `com.yourcompany.rider`.
+- Square 1024 × 1024 PNG icons.
+- Apple and Google developer accounts in the company's name. A D-U-N-S number can take up to 30 days, so start there.
 
 ## Try it without dispatching a car
 
@@ -20,22 +49,41 @@ npm run ios
 
 With no rider.json, local builds open **Harbor Cars**, an offline preview. Choose **Try preview → Where to? → See prices**. Choose a ride, confirm, open Activity, then review and cancel. The preview uses sample fares and in-memory bookings. It never calls a fleet or a payment service. Use a native build for the app-specific sign-in callback.
 
+### Add your icon and preview your brand
+
+Create `brand.json` beside package.json. Every field is optional. Git ignores this file and the `brand/` folder, and EAS includes them.
+
+```json
+{
+  "name": "Your Company",
+  "color": "#0b6e4f",
+  "logo": "https://example.com/logo.png",
+  "icon": "./brand/icon.png",
+  "androidIcon": "./brand/android-icon.png"
+}
+```
+
+- `icon` and `androidIcon` set the launcher icons of every build. Use 1024 × 1024 PNGs. The iPhone icon can't have transparency. The Android icon is a transparent foreground drawn over `color`, so keep the artwork in the middle two thirds.
+- `name`, `color` and `logo` dress the offline preview only. A connected app uses the name, color and logo in the fleet's [website settings](https://www.meterapp.co/app/fleet/website).
+
+Rebuild the app after changing the file.
+
 ## Connect your fleet
 
-In your Meter fleet dashboard, open **Rider app → Generate key** as the fleet owner. Copy the public setup key in place of YOUR_RIDER_APP_KEY below. You can also copy the full commands from that page.
+In your Meter fleet dashboard, open [**Rider app → Generate key**](https://www.meterapp.co/app/fleet/rider-app) as the fleet owner. The fleet's profile must be published. Copy the public setup key in place of YOUR_RIDER_APP_KEY below. You can also copy the full commands from that page.
 
 ```sh
 npm run configure -- YOUR_RIDER_APP_KEY --check
 npm run configure -- YOUR_RIDER_APP_KEY --id com.yourcompany.rider
 ```
 
-The first command checks the live fleet profile. The second registers a public OAuth client for this app and writes rider.json. Rotate the key on the dashboard to retire the old setup link. Existing installations keep working. Use a unique lowercase app identifier that you control. If omitted, the tool derives a development identifier from the fleet ID. Use only brands you're authorized to distribute.
+The first command reads the public fleet profile and changes nothing. The second registers a public OAuth client with Meter's live service and writes rider.json, so run it once you have settled on the identifier. Rotate the key on the dashboard to retire the old setup link. Existing installations keep working. Use a unique lowercase app identifier that you control. If omitted, the tool derives a development identifier from the fleet ID. Use only brands you're authorized to distribute.
 
 Keep rider.json with your build settings. Git ignores it and EAS includes it. Repeating setup for the same fleet and identifier reuses the client. To restore an existing registration on a different machine, copy the file or supply the same identifier and `--client PUBLIC_CLIENT_UUID`. The callback is exactly `com.yourcompany.rider://oauth` for that identifier. Setup never needs a fleet token or a Supabase secret. [See how access works](SECURITY.md).
 
 ### Enable in-app payments
 
-Send Meter the client ID printed by `configure` for verification and binding to your fleet. **Account → Wallet → Payment methods** opens Stripe’s native PaymentSheet once bound. A rider with no usable card can also add a method during ride review. Saving a method does not book a ride. Unbound apps explain that setup is unavailable and never open a browser from Wallet.
+Email the client ID printed by `configure` to hello@meterapp.co and ask Meter to verify it and bind it to your fleet. Meter does this step by hand. Before it, the app books rides that need no payment up front, prepaid rides finish on Meter's website, and riders see Meter's sign-in page. After it, riders pay in the app and sign in on a page with your fleet's name. **Account → Wallet → Payment methods** opens Stripe’s native PaymentSheet once bound. A rider with no usable card can also add a method during ride review. Saving a method does not book a ride. Unbound apps explain that setup is unavailable and never open a browser from Wallet.
 
 Apple Pay is optional. Use the fleet’s own merchant ID with `configure --merchant`. Follow the [Apple Pay release steps](docs/apple-pay.md) to preview App Store Connect changes with `npm run apple-pay`, complete the Stripe certificate exchange and check the signed build. Card setup works without Apple Pay.
 
@@ -47,7 +95,7 @@ Start from a clean checkout with rider.json. If you previously generated native 
 - **Android** — Connect a phone with USB debugging enabled and run `npm run android -- --device`.
 - **Internal distribution** — Run `npx eas-cli@latest init` once and save the project ID in app.json under expo.extra.eas.projectId if prompted. Run `npx eas-cli@latest build --profile preview --platform android` for an APK. Use `--platform ios` for registered Apple devices. EAS builds require a configured fleet.
 
-Launch the rebuilt app and continue with Meter. **A configured build can create real bookings and cancellation fees.** Review the route, fare and payment policy before confirming. The profile refreshes on launch using the stable fleet ID. Changes to the installed app name, bundle ID, scheme or launcher artwork require a rebuild. Supply your own icon in app.json before store submission.
+Launch the rebuilt app and continue with Meter. **A configured build can create real bookings and cancellation fees.** Review the route, fare and payment policy before confirming. The profile refreshes on launch using the stable fleet ID. Changes to the installed app name, bundle ID, scheme or launcher artwork require a rebuild. Add [your own icon](#add-your-icon-and-preview-your-brand) before store submission.
 
 ## Included
 

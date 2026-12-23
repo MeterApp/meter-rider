@@ -20,4 +20,6 @@ credentials.json
 /android/
 /dist/
 /rider.json
+/brand.json
+/brand/
 /marketing/out/
