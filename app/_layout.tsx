@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, Alert, Text, View, useWindowDimensions } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import * as SecureStore from 'expo-secure-store'
-import { accessToken, config, hasSession, signIn, signOut } from '../src/auth'
+import { accessToken, config, hasSession, previewBrand, signIn, signOut } from '../src/auth'
 import { profile, type Fleet } from '../src/fleet'
 import { sample, previewTransport } from '../src/preview'
 import { rider } from '../src/rides'
@@ -30,7 +30,7 @@ function Root() {
     const timeout = setTimeout(() => controller.abort(), 15000)
     let active = true
     async function load() {
-      const f = config ? await profile(config.fleetId, controller.signal) : sample
+      const f = config ? await profile(config.fleetId, controller.signal) : { ...sample, ...previewBrand }
       const signed = await hasSession()
       const stored = signed ? await SecureStore.getItemAsync('preferences.' + f.id) : null
       if (!active) return

@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { Alert, Share } from 'react-native'
 import { config } from '../../src/auth'
 import { origin } from '../../src/fleet'
-import { site, useSession } from '../../src/session'
+import { open, site, useSession } from '../../src/session'
 import { Button, Card, LargeTitle, Row, Screen, Section, Tile, Tiles } from '../../src/ui'
 
 export default function Account() {
@@ -76,6 +76,26 @@ export default function Account() {
           )
         }
       />
+      {config && (
+        <Button
+          variant="destructive"
+          label="Delete account"
+          onPress={() =>
+            Alert.alert(
+              'Delete your Meter account?',
+              'Your account works with every Meter fleet, not only ' + fleet.name + '. Meter opens in your browser to confirm.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                {
+                  text: 'Continue',
+                  style: 'destructive',
+                  onPress: () => void open(origin + '/app/account/delete_confirmation'),
+                },
+              ],
+            )
+          }
+        />
+      )}
     </Screen>
   )
 }
