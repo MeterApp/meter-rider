@@ -1,6 +1,6 @@
 # Apple Pay for a fleet release
 
-The rider saves a payment method with Stripe in the app. Apple Pay lets an eligible rider use a card already in Apple Wallet. This does not issue a card or add a pass to Apple Wallet. The Apple Pay merchant ID belongs to the fleet’s Apple team. Meter’s Stripe account processes the payment.
+The rider saves a payment method with Stripe in the app. Apple Pay lets an eligible rider use a card already in Apple Wallet. This does not issue a card or add a pass to Apple Wallet. The Apple Pay merchant ID belongs to the fleet’s Apple team. Meter’s Stripe account processes the payment. One merchant ID can serve several apps in the same Apple team, so a second app there can reuse it and its certificate.
 
 ## Before provisioning
 
