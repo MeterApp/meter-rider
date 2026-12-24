@@ -1,12 +1,16 @@
 import { Redirect, router } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Alert } from 'react-native'
+import { Alert, View } from 'react-native'
+import { useTrip } from '../src/booking'
 import { address, type Status } from '../src/contracts'
 import type { Review } from '../src/rides'
 import { payBooking } from '../src/payments'
 import { call, open, site, useOperation, useSession } from '../src/session'
 import { report } from '../src/telemetry'
 import { config } from '../src/auth'
+import { radius } from '../src/theme'
+import { RouteMap } from '../src/map'
+import { usePoints } from '../src/where'
 import { Button, Card, Detail, Message, Row, Screen, Section } from '../src/ui'
 
 function amount(minor: number, currency: string) {
@@ -16,6 +20,7 @@ function amount(minor: number, currency: string) {
 
 export default function Details() {
   const { api, current, fleet } = useSession()
+  const { book } = useTrip()
   const { busy, run } = useOperation()
   const [ride, setRide] = useState<Status>()
   const [failed, setFailed] = useState(false)
@@ -42,6 +47,7 @@ export default function Details() {
       active = false
     }
   }, [api, current, attempt])
+  const { points, looking } = usePoints(current ? [current.pickup, ...(ride?.stops ?? []), current.dropoff].filter((p) => !!p).map(address) : [])
   if (!current) return <Redirect href="/activity" />
   const id = current.booking_id
   const car = ride?.driver?.vehicle
@@ -86,11 +92,17 @@ export default function Details() {
           onPress: () => void open(ride.track_url!),
         }
       : ended && current.dropoff
-        ? { label: 'Rebook this ride', onPress: () => router.push('/plan?mode=again') }
+        ? { label: 'Rebook this ride', onPress: () => book({ again: current }) }
         : null
   const state = (ride?.trip_state || current.status).replaceAll('_', ' ')
   return (
     <Screen header footer={primary ? <Button busy={busy} busyLabel="Opening payment…" label={primary.label} onPress={primary.onPress} /> : undefined}>
+      {/* Holds the map's place while the phone looks up the addresses, so nothing below it moves. */}
+      {current.dropoff && (points || looking) && (
+        <View style={{ height: 240, borderRadius: radius.card, overflow: 'hidden' }}>
+          <RouteMap under={0} points={points} caption={null} label={`Map of the route from ${address(current.pickup)} to ${address(current.dropoff)}`} />
+        </View>
+      )}
       <Card>
         <Detail label={current.ride_option?.name || fleet.name} value={state.charAt(0).toUpperCase() + state.slice(1)} />
         <Detail label="Pickup time" value={new Date(current.scheduled_at).toLocaleString()} />
