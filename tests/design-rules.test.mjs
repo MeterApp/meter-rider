@@ -66,7 +66,7 @@ test('screens never bring their own scroll view, keyboard handling or raw input'
         assert.ok(!names.includes(name), path + ' imports ' + name + '; use Screen or Field from src/ui')
     }
     for (const match of source.matchAll(/from\s*'(@expo\/ui[^']*)'/g))
-      assert.equal(match[1], '@expo/ui/community/datetime-picker', path + ' imports ' + match[1] + '; use src/ui')
+      assert.fail(path + ' imports ' + match[1] + '; use src/ui or src/when')
   }
 })
 
@@ -85,7 +85,7 @@ test('a primary button only appears in a Screen footer, above the keyboard', () 
 // Screens and the kit draw with src/colors, which follows the system's light
 // and dark appearance. A literal color or a pinned appearance breaks one of them.
 test('screens follow the system appearance instead of hard-coding colors', () => {
-  const kit = ['src/ui.tsx'].map((path) => ({ path, source: readFileSync(path, 'utf8') }))
+  const kit = ['src/ui.tsx', 'src/map.tsx', 'src/when.tsx'].map((path) => ({ path, source: readFileSync(path, 'utf8') }))
   for (const { path, source } of [...screens, ...kit]) {
     const lines = source.split('\n')
     lines.forEach((line, i) => {
@@ -95,6 +95,15 @@ test('screens follow the system appearance instead of hard-coding colors', () =>
     })
     assert.doesNotMatch(source, /colors[^']*\} from '[./]*src\/theme'|from '\.\/theme'.*colors/, path + ' imports colors from theme; use src/colors')
   }
+})
+
+test('booking stays two screens, and rides start through book()', () => {
+  for (const { path, source } of screens) {
+    for (const [, to] of source.matchAll(/router\.(?:push|navigate|replace)\('(\/(?:plan|order)[^']*)'/g))
+      assert.equal(path + ' ' + to, join('app', 'plan.tsx') + ' /order', path + ' opens ' + to + ' itself; use book() from src/booking')
+  }
+  const order = screens.find((s) => s.path === join('app', 'order.tsx')).source
+  assert.match(order, /hero=\{map\}/, 'the order screen shows the route')
 })
 
 test('the rules above can fail', () => {

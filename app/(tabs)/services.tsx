@@ -1,16 +1,17 @@
-import { router } from 'expo-router'
 import { config } from '../../src/auth'
+import { useTrip } from '../../src/booking'
 import { call, site, useOperation, useSession } from '../../src/session'
 import { Card, LargeTitle, Row, Screen, Section } from '../../src/ui'
 
 export default function Services() {
   const { fleet, api } = useSession()
+  const { book } = useTrip()
   const { busy, run } = useOperation()
   function quote() {
     void run(
       'quote_opened',
       async () => {
-        if (!config || (await api.supportsQuotes())) router.push('/plan?mode=quote')
+        if (!config || (await api.supportsQuotes())) book({ quote: true })
         else site(fleet, 'quote')
       },
       'Could not load quote options. Try booking on the fleet website.',
@@ -22,8 +23,8 @@ export default function Services() {
       <LargeTitle>Services</LargeTitle>
       <Section title="Go anywhere">
         <Card>
-          <Row icon={{ ios: 'car.fill', android: 'local_taxi' }} title="Ride now" subtitle="Pick up as soon as possible" onPress={() => router.push('/plan')} />
-          <Row icon={{ ios: 'calendar.badge.clock', android: 'event_upcoming' }} title="Reserve for later" subtitle="Choose a date and time" onPress={() => router.push('/plan?mode=later')} />
+          <Row icon={{ ios: 'car.fill', android: 'local_taxi' }} title="Ride now" subtitle="Pick up as soon as possible" onPress={() => book()} />
+          <Row icon={{ ios: 'calendar.badge.clock', android: 'event_upcoming' }} title="Reserve for later" subtitle="Choose a date and time" onPress={() => book({ later: true })} />
           <Row icon={{ ios: 'doc.text', android: 'request_quote' }} title="Get a quote" subtitle={busy ? 'Checking…' : 'For trips that need a custom price'} onPress={busy ? undefined : quote} />
           {hourly ? (
             <Row icon={{ ios: 'hourglass', android: 'hourglass_top' }} title="By the hour" subtitle="Book on Meter" onPress={() => site(fleet, 'booking?bookingType=hourly')} />
@@ -39,7 +40,7 @@ export default function Services() {
                 icon={{ ios: r.capacity > 4 ? 'bus.fill' : 'car.fill', android: r.capacity > 4 ? 'airport_shuttle' : 'local_taxi' }}
                 title={r.name}
                 subtitle={r.capacity + ' seats'}
-                onPress={() => (r.service_type === 'TIME' ? site(fleet, 'booking?bookingType=hourly') : router.push('/plan'))}
+                onPress={() => (r.service_type === 'TIME' ? site(fleet, 'booking?bookingType=hourly') : book())}
               />
             ))}
           </Card>

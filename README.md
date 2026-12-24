@@ -4,8 +4,8 @@ An open-source, white-label taxi booking app for iPhone and Android. A taxi, lim
 
 <p>
   <img width="30%" alt="Home with fleet name and ride actions" src="docs/home.png">
-  <img width="30%" alt="Ride options and prices" src="docs/choices.png">
-  <img width="30%" alt="Review before booking" src="docs/review.png">
+  <img width="30%" alt="Choosing where to go, with suggestions as you type" src="docs/search.png">
+  <img width="30%" alt="The route on a map, rides, payment and the order button on one screen" src="docs/order.png">
 </p>
 
 ## What's free and what needs a Meter account
@@ -47,7 +47,7 @@ npm run ios
 # Or use npm run android
 ```
 
-With no rider.json, local builds open **Harbor Cars**, an offline preview. Choose **Try preview → Where to? → See prices**. Choose a ride, confirm, open Activity, then review and cancel. The preview uses sample fares and in-memory bookings. It never calls a fleet or a payment service. Use a native build for the app-specific sign-in callback.
+With no rider.json, local builds open **Harbor Cars**, an offline preview. Choose **Try preview → Where to?**, type `1250 broadway` and pick it. Choose a ride and tap **Order**, then open the ride and cancel it. The preview uses sample fares and in-memory bookings. It never calls a fleet or a payment service. Use a native build for the app-specific sign-in callback.
 
 ### Add your icon and preview your brand
 
@@ -83,7 +83,7 @@ Keep rider.json with your build settings. Git ignores it and EAS includes it. Re
 
 ### Enable in-app payments
 
-Email the client ID printed by `configure` to hello@meterapp.co and ask Meter to verify it and bind it to your fleet. Meter does this step by hand. Before it, the app books rides that need no payment up front, prepaid rides finish on Meter's website, and riders see Meter's sign-in page. After it, riders pay in the app and sign in on a page with your fleet's name. **Account → Wallet → Payment methods** opens Stripe’s native PaymentSheet once bound. A rider with no usable card can also add a method during ride review. Saving a method does not book a ride. Unbound apps explain that setup is unavailable and never open a browser from Wallet.
+Email the client ID printed by `configure` to hello@meterapp.co and ask Meter to verify it and bind it to your fleet. Meter does this step by hand. Before it, the app books rides that need no payment up front, prepaid rides finish on Meter's website, and riders see Meter's sign-in page. After it, riders pay in the app and sign in on a page with your fleet's name. **Account → Wallet → Payment methods** opens Stripe’s native PaymentSheet once bound. A rider with no usable card can also add one on the order screen. Saving a method does not book a ride. Unbound apps explain that setup is unavailable and never open a browser from Wallet.
 
 Apple Pay is optional. Use the fleet’s own merchant ID with `configure --merchant`. Follow the [Apple Pay release steps](docs/apple-pay.md) to preview App Store Connect changes with `npm run apple-pay`, complete the Stripe certificate exchange and check the signed build. Card setup works without Apple Pay.
 
@@ -95,16 +95,16 @@ Start from a clean checkout with rider.json. If you previously generated native 
 - **Android** — Connect a phone with USB debugging enabled and run `npm run android -- --device`.
 - **Internal distribution** — Run `npx eas-cli@latest init` once and save the project ID in app.json under expo.extra.eas.projectId if prompted. Run `npx eas-cli@latest build --profile preview --platform android` for an APK. Use `--platform ios` for registered Apple devices. EAS builds require a configured fleet.
 
-Launch the rebuilt app and continue with Meter. **A configured build can create real bookings and cancellation fees.** Review the route, fare and payment policy before confirming. The profile refreshes on launch using the stable fleet ID. Changes to the installed app name, bundle ID, scheme or launcher artwork require a rebuild. Add [your own icon](#add-your-icon-and-preview-your-brand) before store submission.
+Launch the rebuilt app and continue with Meter. **A configured build can create real bookings and cancellation fees.** Review the route, fare and payment policy before confirming. The profile refreshes on launch using the stable fleet ID. On iPhone, `"maps": "apple"` in rider.json shows routes on Apple Maps instead of the drawn map. Read [the note on Google's terms](docs/design.md#route-preview) first. Changes to the installed app name, bundle ID, scheme or launcher artwork require a rebuild. Add [your own icon](#add-your-icon-and-preview-your-brand) before store submission.
 
 ## Included
 
 - Immediate and scheduled rides, optional stop, address suggestions as you type, opt-in foreground pickup location, passenger count, prices, promo entry, driver notes and quote requests.
-- Review before sending a request. The fleet's settings determine payment. Once Meter binds the app's OAuth client to the fleet (`configure` prints the client ID), prepaid rides book with the rider's saved card, and **Pay for ride** opens Stripe's payment sheet in the app when a hold needs the rider. If Meter returns a hosted checkout draft, riders must explicitly choose **Finish checkout on Meter**. A checkout link alone is a draft. Check Activity after payment. Some prepaid flows require applying promotions on Meter.
+- Two screens to book: where to, then the route, rides, payment, terms and order button together. Meter checks the ride before the button works, so one tap orders exactly what is shown. The fleet's settings determine payment. Once Meter binds the app's OAuth client to the fleet (`configure` prints the client ID), prepaid rides book with the rider's saved card, and **Pay for ride** opens Stripe's payment sheet in the app when a hold needs the rider. If Meter returns a hosted checkout draft, the button says **Check out on Meter** and opens that page. The ride isn't booked until the rider pays there. Check Activity after payment. Some prepaid flows require applying promotions on Meter.
 - Activity shows the latest 50 fleet rides, including pending payments. Open a ride for status, driver details, manual refresh, available tracking, receipt and tip links, cancellation review or rebooking.
 - Saved destinations and pickup notes live on this phone until sign-out. Profile, quotes, hourly bookings and shuttle tickets use the fleet's hosted Meter pages. If the server does not advertise native quote requests, Get a quote opens the fleet’s hosted form. Browser pages can require separate sign-in. Sharing sends the public booking link without a referral reward.
 
-This is an English-language starter. Automated trusted-contact sharing, earned referral credits, push notifications, native shuttle ticketing, live maps and store publishing are outside this release. For managed publishing, see Rider app in your Meter dashboard. Your business retains its own store accounts and approval decisions.
+This is an English-language starter. Automated trusted-contact sharing, earned referral credits, push notifications, native shuttle ticketing, live driver maps and store publishing are outside this release. For managed publishing, see Rider app in your Meter dashboard. Your business retains its own store accounts and approval decisions.
 
 ## App Store screenshots
 

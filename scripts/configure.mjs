@@ -60,6 +60,7 @@ if (!values.check) {
     name: fleet.name,
     clientId: uuid.parse(clientId),
     ...(merchantId ? { merchantId } : {}),
+    ...(prior?.fleetId === fleet.id && prior?.maps ? { maps: prior.maps } : {}),
   }
   writeFileSync('rider.json', JSON.stringify(config, null, 2) + '\n')
   console.log('Saved rider.json. Rebuild the native app before running.')

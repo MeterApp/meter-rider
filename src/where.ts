@@ -4,6 +4,7 @@ import * as Location from 'expo-location'
 import { useCallback, useEffect, useState } from 'react'
 import { Linking } from 'react-native'
 import type { Place } from './contracts'
+import { locationLabel, type Location as Spot, type Point } from './rides'
 
 export type Here =
   /** Still reading the permission or the position. */
@@ -52,4 +53,36 @@ export function useHere() {
     setHere(await locate().catch((): Here => ({ status: 'off', blocked: false })))
   }, [here])
   return { here, request }
+}
+
+const looked = new Map<string, Promise<Point | null>>()
+/** The phone's own lookup, for typed, saved and past addresses that came without a position. */
+function lookUp(text: string) {
+  let point = looked.get(text)
+  if (!point) {
+    point = Location.geocodeAsync(text)
+      .then(([found]) => (found ? { latitude: found.latitude, longitude: found.longitude } : null))
+      .catch(() => null)
+    looked.set(text, point)
+  }
+  return point
+}
+
+/** A point for each place, for drawing the route only: Meter still gets the address as written. */
+export function usePoints(places: Spot[]) {
+  const key = places.map((p) => locationLabel(p).trim()).join('|')
+  const [found, setFound] = useState<{ key: string; points: Point[] | null }>()
+  const exact = places.every((p) => typeof p !== 'string')
+  useEffect(() => {
+    if (exact) return
+    let live = true
+    void Promise.all(places.map((p) => (typeof p === 'string' ? lookUp(p.trim()) : p))).then((points) => {
+      if (live) setFound({ key, points: points.every((p) => p !== null) ? points : null })
+    })
+    return () => {
+      live = false
+    }
+  }, [key, exact])
+  if (exact) return { points: places as Point[], exact, looking: false }
+  return { points: found?.key === key ? found.points : null, exact, looking: found?.key !== key }
 }

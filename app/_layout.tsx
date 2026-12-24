@@ -1,9 +1,10 @@
-import { Stack } from 'expo-router'
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, Text, View, useWindowDimensions } from 'react-native'
+import { ActivityIndicator, Alert, Text, View, useColorScheme, useWindowDimensions } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import * as SecureStore from 'expo-secure-store'
 import { accessToken, config, hasSession, previewBrand, signIn, signOut } from '../src/auth'
+import { TripProvider } from '../src/booking'
 import { profile, type Fleet } from '../src/fleet'
 import { sample, previewTransport } from '../src/preview'
 import { rider } from '../src/rides'
@@ -151,7 +152,9 @@ function Root() {
         setNote: (text) => persist(places, text),
       }}
     >
-      <ThemedStack />
+      <TripProvider>
+        <ThemedStack />
+      </TripProvider>
     </Session.Provider>
     </ThemeProvider>
   )
@@ -159,7 +162,10 @@ function Root() {
 
 function ThemedStack() {
   const { accent } = useTheme()
+  // Native headers take their appearance from the navigator, not from the colors below.
+  const scheme = useColorScheme()
   return (
+    <NavigationTheme value={scheme === 'light' ? DefaultTheme : DarkTheme}>
       <Stack
         screenOptions={{
           headerTintColor: accent,
@@ -171,7 +177,8 @@ function ThemedStack() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="plan" options={{ title: 'Plan your ride' }} />
+        <Stack.Screen name="plan" options={{ title: 'Where to?' }} />
+        <Stack.Screen name="order" options={{ title: '' }} />
         <Stack.Screen name="details" options={{ title: 'Ride details' }} />
         <Stack.Screen name="preferences" options={{ title: 'Pickup preferences' }} />
         <Stack.Screen name="places" options={{ title: 'Saved places' }} />
@@ -179,6 +186,7 @@ function ThemedStack() {
         <Stack.Screen name="redeem" options={{ title: 'Add a code' }} />
         <Stack.Screen name="referral" options={{ title: 'Invite friends' }} />
       </Stack>
+    </NavigationTheme>
   )
 }
 

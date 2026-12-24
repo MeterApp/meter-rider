@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { ActivityIndicator, Text, View } from 'react-native'
+import { useTrip } from '../../src/booking'
 import { address, type Booking } from '../../src/contracts'
 import { report, track } from '../../src/telemetry'
 import { useSession } from '../../src/session'
@@ -20,6 +21,7 @@ const label: Record<string, string> = {
 
 export default function Activity() {
   const { api, select } = useSession()
+  const { book } = useTrip()
   const { fill: accent, onFill: onAccent } = useTheme()
   const [list, setList] = useState<Booking[]>()
   const [failed, setFailed] = useState(false)
@@ -48,8 +50,9 @@ export default function Activity() {
     }, [api, attempt]),
   )
   const openRide = (b: Booking, rebook = false) => {
+    if (rebook) return book({ again: b })
     select(b)
-    router.push(rebook ? '/plan?mode=again' : '/details')
+    router.push('/details')
   }
   const upcoming = list?.filter((b) => !ended(b)) ?? []
   const past = list?.filter(ended) ?? []
@@ -62,7 +65,7 @@ export default function Activity() {
         <View style={{ alignItems: 'center', gap: 12, paddingVertical: 40 }}>
           <Text style={[type.headline, { color: colors.label }]}>No rides yet</Text>
           <Text style={[type.subhead, { color: colors.secondary }]}>Your trips with this fleet show up here.</Text>
-          <Button variant="secondary" label="Plan a ride" onPress={() => router.push('/plan')} />
+          <Button variant="secondary" label="Plan a ride" onPress={() => book()} />
         </View>
       )}
       {upcoming.length > 0 && (

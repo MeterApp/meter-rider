@@ -1,23 +1,37 @@
 appId: co.meterapp.rider.preview
 ---
+# A reservation with a stop, then a quote.
 - launchApp
 - tapOn: "Try preview"
-- waitForAnimationToEnd
 - tapOn: ".*Reserve for later.*"
-- waitForAnimationToEnd
-- tapOn: "See prices"
-- tapOn: ".*XL.*"
-- scrollUntilVisible:
-    element: "Confirm preview ride"
-- tapOn: "Confirm preview ride"
-- tapOn: "View activity"
+- extendedWaitUntil:
+    visible: "Pick up now instead"
+    timeout: 10000
+# A new stop takes the keyboard, and picking it moves on to the destination.
+- tapOn: "Add a stop"
+- inputText: "tacombi"
+- tapOn: ".*Tacombi, 242 Metropolitan.*"
+- inputText: "newark"
+- tapOn: ".*Newark Liberty International Airport, 3 Brewster.*"
+- extendedWaitUntil:
+    visible: "Reserve Standard · \\$0.00"
+    timeout: 10000
+- assertVisible: "Change stop, Tacombi"
+- assertVisible: ".*Paid by Acme Inc.*"
+- tapOn:
+    id: "order"
+- tapOn: "View ride"
+- assertVisible: "Ride details"
+- tapOn: "Back"
 - assertVisible: ".*Newark Liberty.*"
 - tapOn: "Services"
 - tapOn: ".*Get a quote.*"
-- waitForAnimationToEnd
-- tapOn: "See prices"
-- tapOn: ".*Standard.*"
-- scrollUntilVisible:
-    element: "Request quote"
+- extendedWaitUntil:
+    visible: "Pickup now. Schedule for later"
+    timeout: 10000
+- tapOn: ".*Newark Liberty International Airport.*"
+- extendedWaitUntil:
+    visible: "Request quote"
+    timeout: 10000
 - tapOn: "Request quote"
 - assertVisible: "Preview quote complete"

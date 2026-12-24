@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { Pressable, Text, View } from 'react-native'
 import { config } from '../../src/auth'
+import { useTrip } from '../../src/booking'
 import { call, useSession } from '../../src/session'
 import { colors } from '../../src/colors'
 import { type } from '../../src/theme'
@@ -8,6 +9,7 @@ import { Card, Chip, Icon, Logo, Message, Row, Screen, Section, Tile, Tiles } fr
 
 export default function Home() {
   const { fleet, places } = useSession()
+  const { book } = useTrip()
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -21,7 +23,7 @@ export default function Home() {
         testID="plan"
         accessibilityRole="button"
         accessibilityLabel="Where to?"
-        onPress={() => router.push('/plan')}
+        onPress={() => book()}
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
@@ -40,19 +42,19 @@ export default function Home() {
           label="Later"
           icon={{ ios: 'calendar', android: 'calendar_month' }}
           accessibilityLabel="Reserve for later"
-          onPress={() => router.push('/plan?mode=later')}
+          onPress={() => book({ later: true })}
         />
       </Pressable>
 
       <Section title="Saved places">
         <Card>
-          {places.map((address, i) => (
+          {places.map((address) => (
             <Row
               key={address}
               icon={{ ios: 'mappin', android: 'location_on' }}
               title={address.split(',')[0]!}
               subtitle={address.split(',').slice(1).join(',').trim() || null}
-              onPress={() => router.push({ pathname: '/plan', params: { saved: String(i) } })}
+              onPress={() => book({ to: address })}
             />
           ))}
           <Row
@@ -70,12 +72,12 @@ export default function Home() {
           <Tile
             icon={{ ios: 'car.fill', android: 'local_taxi' }}
             label="Get a ride"
-            onPress={() => router.push('/plan')}
+            onPress={() => book()}
           />
           <Tile
             icon={{ ios: 'calendar.badge.clock', android: 'event_upcoming' }}
             label="Reserve for later"
-            onPress={() => router.push('/plan?mode=later')}
+            onPress={() => book({ later: true })}
           />
           <Tile
             icon={{ ios: 'doc.text', android: 'request_quote' }}
