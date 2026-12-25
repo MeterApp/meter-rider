@@ -99,7 +99,7 @@ Start from a clean checkout with rider.json. If you previously generated native 
 - **Android** — Connect a phone with USB debugging enabled and run `npm run android -- --device`.
 - **Internal distribution** — Run `npx eas-cli@latest init` once and save the project ID in app.json under expo.extra.eas.projectId if prompted. Run `npx eas-cli@latest build --profile preview --platform android` for an APK. Use `--platform ios` for registered Apple devices. EAS builds require a configured fleet.
 
-Launch the rebuilt app and continue with Meter. **A configured build can create real bookings and cancellation fees.** Review the route, fare and payment policy before confirming. The profile refreshes on launch using the stable fleet ID. On iPhone, `"maps": "apple"` in rider.json shows routes on Apple Maps instead of the drawn map. Read [the note on Google's terms](docs/design.md#route-preview) first. Changes to the installed app name, bundle ID, scheme or launcher artwork require a rebuild. Add [your own icon](#add-your-icon-and-preview-your-brand) before store submission.
+Launch the rebuilt app and continue with Meter. **A configured build can create real bookings and cancellation fees.** Review the route, fare and payment policy before confirming. The profile refreshes on launch using the stable fleet ID. iPhone shows routes on Apple Maps. Read [the note on Google's terms](docs/design.md#route-preview); `"maps": "drawn"` in rider.json uses the drawn map instead. Changes to the installed app name, bundle ID, scheme or launcher artwork require a rebuild. Add [your own icon](#add-your-icon-and-preview-your-brand) before store submission.
 
 ## Included
 

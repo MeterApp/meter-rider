@@ -42,8 +42,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
             .string()
             .regex(/^merchant(\.[A-Za-z0-9-]+)+$/)
             .optional(),
-          // "apple" shows the route on Apple Maps on iPhone. Off by default: Google's terms
-          // don't allow places from its search on another company's map. See docs/design.md.
+          // iPhone shows the route on Apple Maps unless this is "drawn", for a fleet that doesn't
+          // want places found through Google on another company's map. See docs/design.md.
           maps: z.enum(['apple', 'drawn']).optional(),
         })
         .parse(JSON.parse(readFileSync('rider.json', 'utf8')))

@@ -8,8 +8,8 @@ import { routeArc, routeRegion, routeShape, type Edges, type Point } from './rou
 import { accent, radius, type } from './theme'
 import { styles, useTheme } from './ui'
 
-/** Apple Maps needs no key. A connected fleet turns it on in rider.json; Android always draws its own. */
-const apple = Platform.OS === 'ios' && (!config || config.maps === 'apple')
+/** Apple Maps needs no key. A fleet can turn it off in rider.json; Android always draws its own. */
+const apple = Platform.OS === 'ios' && config?.maps !== 'drawn'
 
 /**
  * Where the ride goes: pickup circle, small dots for stops, drop-off square,
