@@ -86,6 +86,7 @@ export const ride = z.object({
     })
     .nullable(),
 })
+export type Ordered = NonNullable<z.infer<typeof ride>['ride_request']>
 export const quote = z.object({
   ...envelope,
   quote_request: z.object({ ...trip, quote_id: text.nullable() }).nullable(),

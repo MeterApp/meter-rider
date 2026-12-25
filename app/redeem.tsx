@@ -44,7 +44,7 @@ export default function Redeem() {
       header
       footer={
         added ? (
-          <Button label="Back to wallet" onPress={() => router.back()} />
+          <Button label="Back to wallet" onPress={() => router.dismissTo('/wallet')} />
         ) : found ? (
           <>
             <Button label={found.kind === 'referral' ? 'Use invite code' : 'Add to wallet'} busy={busy} busyLabel="Adding…" onPress={add} />

@@ -148,13 +148,18 @@ export default function Plan() {
     }, []),
   )
 
+  const left = useRef(false)
   function done(next: Spots) {
+    // A double tap on a place must not go back twice.
+    if (left.current) return
     const problem = routeProblem(next, trip.when)
     if (problem) return Alert.alert('Check your trip', problem)
     typing.current = undefined
     change({ spots: next })
-    if (edit) router.back()
-    else router.push('/order')
+    if (edit) {
+      left.current = true
+      router.back()
+    } else router.navigate('/order')
   }
   /** Fills a field, then moves to the next empty one or on to the order. */
   function pick(place: Spot, slot = focus) {

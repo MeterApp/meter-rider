@@ -104,6 +104,12 @@ test('booking stays two screens, and rides start through book()', () => {
   }
   const order = screens.find((s) => s.path === join('app', 'order.tsx')).source
   assert.match(order, /hero=\{map\}/, 'the order screen shows the route')
+  assert.match(order, /openScreen\('details', 'ordered'\)/, 'an ordered ride opens its details')
+})
+
+test('screens open with navigate, which ignores a second tap', () => {
+  for (const { path, source } of screens)
+    assert.doesNotMatch(source, /router\.push\(/, path + ' uses router.push, so a double tap opens the screen twice; use router.navigate')
 })
 
 test('the rules above can fail', () => {

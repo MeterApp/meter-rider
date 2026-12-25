@@ -129,6 +129,25 @@ export function plausible(points: Point[], roadMeters: number | null | undefined
   return meters <= roadMeters * 1.1 + 500
 }
 
+/** Where a ride stands, in the rider's words, for the top of its details. */
+export function rideTitle(state: string, asap: boolean, fleet: string) {
+  const waiting = `${fleet} has your request. Your driver shows here once assigned.`
+  const titles: Record<string, [string, string?]> = {
+    payment_required: ['Payment needed', 'Pay for this ride to keep it.'],
+    pending_payment: ['Payment needed', 'Pay for this ride to keep it.'],
+    pending: [asap ? 'Ride requested' : 'Ride reserved', waiting],
+    dispatching: ['Finding your driver', waiting],
+    assigned: ['Driver assigned'],
+    confirmed: ['Ride confirmed'],
+    arriving: ['Your driver is on the way'],
+    in_progress: ['On your trip'],
+    completed: ['Ride completed'],
+    canceled: ['Ride canceled'],
+  }
+  const [title, message] = titles[state] ?? ['Your ride']
+  return { title, message: message ?? null }
+}
+
 /** Where past rides went, newest first, without repeats or places already listed. */
 export function recentPlaces(
   rides: { dropoff: { name: string | null; address: string | null } | null }[],

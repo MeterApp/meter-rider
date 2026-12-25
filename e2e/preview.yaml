@@ -38,16 +38,34 @@ appId: co.meterapp.rider.preview
     timeout: 10000
 - tapOn:
     id: "order"
-- assertVisible: "Preview ride added"
-- tapOn: "View ride"
-- assertVisible: "Ride details"
+# The ride itself opens, and back leads home, not to the order button.
+- assertVisible: "Ride requested"
+- assertVisible: "Map of the route from 390 Wythe Ave.*"
+- tapOn: "Back"
+- assertVisible: ".*Reserve for later.*"
+- tapOn: "Activity"
+- tapOn: ".*1250 Broadway.*Requested.*"
+- scrollUntilVisible:
+    element: "Cancel ride"
 - tapOn: "Cancel ride"
+- scrollUntilVisible:
+    element: "Confirm cancellation"
 - tapOn: "Confirm cancellation"
-- assertVisible: "Ride canceled"
-- tapOn: "OK"
-- tapOn: ".*1250 Broadway.*Rebook"
+- assertVisible: "Rebook this ride"
 - tapOn: "Rebook this ride"
 - extendedWaitUntil:
     visible: "Order Standard · .*"
     timeout: 10000
 - assertVisible: "Change destination, 1250 Broadway.*"
+# Back from a rebooking is the old ride. Ordering replaces both with the new one.
+- tapOn: "Back"
+- assertVisible: "Ride canceled"
+- tapOn: "Rebook this ride"
+- extendedWaitUntil:
+    visible: "Order Standard · .*"
+    timeout: 10000
+- tapOn:
+    id: "order"
+- assertVisible: "Ride requested"
+- tapOn: "Back"
+- assertVisible: "Upcoming"

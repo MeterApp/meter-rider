@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { previewTransport } from '../src/preview.ts'
 import { rider } from '../src/rides.ts'
 import { routeArc, routeRegion } from '../src/route.ts'
-import { lapsed, legs, newTrip, nextSlot, plausible, recentPlaces, routeProblem, sameTerms, terms, tripRoute } from '../src/trip.ts'
+import { lapsed, legs, newTrip, nextSlot, plausible, recentPlaces, rideTitle, routeProblem, sameTerms, terms, tripRoute } from '../src/trip.ts'
 
 const kent = { name: '25 Kent Ave', address: '25 Kent Ave, Brooklyn, NY', place_id: null, latitude: 40.7222, longitude: -73.9625 }
 const broadway = { name: '1250 Broadway', address: '1250 Broadway, New York, NY', place_id: 'b', latitude: 40.7479, longitude: -73.9883 }
@@ -107,4 +107,12 @@ test('the map keeps the whole route clear of the back button and the sheet', () 
       assert.ok(y >= edge.top - 0.5 && y <= height - edge.bottom + 0.5, 'y ' + y)
     }
   }
+})
+
+test('a ride just ordered says so, and an unknown state never claims anything', () => {
+  assert.equal(rideTitle('pending', true, 'Harbor Cars').title, 'Ride requested')
+  assert.equal(rideTitle('pending', false, 'Harbor Cars').title, 'Ride reserved')
+  assert.match(rideTitle('pending', true, 'Harbor Cars').message, /^Harbor Cars has your request/)
+  assert.equal(rideTitle('pending_payment', true, 'Harbor Cars').title, 'Payment needed')
+  assert.deepEqual(rideTitle('something_new', true, 'Harbor Cars'), { title: 'Your ride', message: null })
 })

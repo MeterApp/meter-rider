@@ -43,7 +43,16 @@ Booking takes two screens: **Where to?** ([app/plan.tsx](../app/plan.tsx)) and *
 - Prices load as the screen opens and again when the route, time, passengers or savings change. Placeholders hold the list's place, and errors show where the prices would be, with a way to fix them.
 - **One tap orders only what the rider has read.** Meter checks the chosen ride in the background with a dry run, which sends nothing to dispatch. The button works once the price, payment, cancellation policy and every note from that check are on screen. If the check has lapsed when the rider taps, the app runs it again and orders only if nothing changed. Otherwise it shows the new terms and waits for another tap.
 - The payment row opens in place to switch savings or change the payment method. Don't send the rider to Wallet to finish an order.
+- **An ordered ride opens its own details at once.** There is no confirmation screen: Ride details keeps the map where it was and says "Ride requested". Order only shows a result when there is no ride to open: a quote, a ride still to be paid for on Meter's page, or an answer that never came.
 - Once the request is sent there is no way back to the order button, even if the result is unknown.
+
+## Going back
+
+- Back from a ride just ordered leads to the tab the rider started from. The search and order screens are gone, and so is the old ride if it was a rebooking.
+- Opening a new trip replaces an unfinished one. Opening a ride from a notification replaces the ride on screen, but keeps an order in progress under it. These rules live in [src/stack.ts](../src/stack.ts). *(tested)*
+- Open screens with `router.navigate`, never `router.push`, so a double tap opens one. *(tested)* Start trips with `book()`.
+- Work that finishes after the rider has left a screen must not go back for them. Check `navigation.isFocused()` first.
+- Canceling a ride stays on the ride, which then says "Ride canceled" and offers to rebook it.
 
 ## Address search
 
@@ -64,7 +73,7 @@ Booking takes two screens: **Where to?** ([app/plan.tsx](../app/plan.tsx)) and *
 
 ### Route preview
 
-- `RouteMap` ([src/map.tsx](../src/map.tsx)) fills the top of Order and shows the ride on Ride details: pickup circle, small dots for stops, drop-off square, joined by a curve in the brand tint. The curve only joins the places. It never claims to be the driver's road.
+- `RouteMap` ([src/map.tsx](../src/map.tsx)) fills the top of Order and Ride details: pickup circle, small dots for stops, drop-off square, joined by a curve in the brand tint. The curve only joins the places. It never claims to be the driver's road.
 - Picked places and Current location come with coordinates. The phone looks up typed, saved and past addresses, for drawing only. Meter still gets the address as written. If the points are farther apart than Meter's road distance allows, the lookup was wrong and no route is drawn.
 - iPhone uses Apple Maps, which needs no key, in the preview and for every connected fleet. **Connected builds find places through Google, whose terms don't allow its places on or beside another company's map.** Meter accepts that risk by default. A fleet that doesn't can set `"maps": "drawn"` in rider.json and rebuild. Android always uses the drawn map, because Google's SDK needs a key.
 - Keep Apple's logo and Legal link visible above the sheet.

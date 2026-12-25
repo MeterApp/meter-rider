@@ -2,9 +2,10 @@ import { router, Stack } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { BackHandler, LayoutAnimation, Pressable, Text, View } from 'react-native'
 import { config } from '../src/auth'
+import { useOpen } from '../src/nav'
 import { useOffer, usePrices, useTrip } from '../src/booking'
 import { colors } from '../src/colors'
-import { address, money, type Estimate, type Savings } from '../src/contracts'
+import { address, money, type Estimate, type Ordered, type Savings } from '../src/contracts'
 import { success, tick } from '../src/haptics'
 import { RouteMap } from '../src/map'
 import { openWallet, payBooking } from '../src/payments'
@@ -22,15 +23,14 @@ import { type } from '../src/theme'
 import { filled, lapsed, legs, plausible, sameTerms, type Slot, type Terms } from '../src/trip'
 import { Button, Card, Chip, Field, Icon, Message, Row, Screen, Toggle, useTheme } from '../src/ui'
 import { WhenCard, WhenChip } from '../src/when'
-import { usePoints } from '../src/where'
+import { remember, usePoints } from '../src/where'
 
 type Option = Estimate['options'][number]
+/** What to show when there is no ride to open yet. An ordered ride opens Ride details instead. */
 type Outcome = {
   title: string
   message: string
-  bookingId?: string | null
-  /** What the rider still has to do for the ride to go ahead. */
-  todo?: 'pay' | 'checkout'
+  /** Meter's page, where the rider still has to pay before there is a ride. */
   url?: string
 }
 
@@ -42,6 +42,7 @@ type Outcome = {
 export default function Order() {
   const { fleet, api, select } = useSession()
   const { trip, change } = useTrip()
+  const openScreen = useOpen()
   const { busy, run } = useOperation()
   const prices = usePrices(trip)
   const options = prices.estimate?.options ?? []
@@ -111,7 +112,7 @@ export default function Order() {
           : null
     return (meter && address(meter)) || locationLabel(spot)
   }
-  const edit = (slot: Slot) => router.push({ pathname: '/plan', params: { edit: slot } })
+  const edit = (slot: Slot) => router.navigate({ pathname: '/plan', params: { edit: slot } })
   const toggleWallet = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut)
     showWallet(!wallet)
@@ -128,8 +129,10 @@ export default function Order() {
       'Couldn’t open your payment methods. Try again.',
     )
   }
+  // One order per screen: a second tap can land while the ride is already sliding in.
+  const sent = useRef(false)
   function order() {
-    if (offer.status !== 'ready') return
+    if (offer.status !== 'ready' || sent.current) return
     void run(
       trip.quote ? 'quote_requested' : 'ride_requested',
       async () => {
@@ -150,6 +153,7 @@ export default function Order() {
     )
   }
   async function submit(review: Review, { checkout }: Terms) {
+    sent.current = true
     try {
       const result = await api.confirm(review)
       if ('ride_request' in result && result.ride_request) {
@@ -159,26 +163,19 @@ export default function Order() {
           finish({
             title: 'Finish checkout',
             message: 'Your ride is booked once you confirm and pay on Meter’s secure page.',
-            todo: 'checkout',
             url,
           })
           // The button named the checkout page, so go straight there.
           if (checkout) openCheckout(url)
           return
         }
-        if (ride.next_step === 'finish_payment') {
-          finish({
-            title: 'Payment needed',
-            message: 'Pay for this ride to keep it.',
-            todo: 'pay',
-            bookingId: ride.booking_id,
-            url: ride.action_link?.url,
-          })
-          if (config && ride.booking_id)
-            await settle(ride.booking_id).catch(() => report('payment_finished'))
-          return
-        }
-        requested(ride.booking_id)
+        const unpaid = ride.next_step === 'finish_payment'
+        // Closing the sheet keeps the ride. Its details say it still needs paying, with the button to do it.
+        const paid =
+          unpaid && config
+            ? await payBooking(ride.booking_id!).catch(() => report('payment_finished'))
+            : null
+        showRide(ride, unpaid && paid !== 'done')
       } else if ('quote_request' in result && result.quote_request) {
         success()
         finish({
@@ -199,40 +196,30 @@ export default function Order() {
       return false
     }
   }
-  function requested(bookingId: string | null) {
+  /** The ordered ride opens in place of the order, with the same map above it. */
+  function showRide(ride: Ordered, unpaid: boolean) {
     success()
-    finish({
-      title: config ? (trip.when ? 'Ride reserved' : 'Ride requested') : 'Preview ride added',
-      message: config
-        ? fleet.name + ' has your request. Open the ride to follow it and see your driver.'
-        : 'No driver is called. Open the ride to see how it looks.',
-      bookingId,
+    if (points) {
+      remember(address(ride.pickup), points[0]!)
+      if (ride.dropoff) remember(address(ride.dropoff), points[points.length - 1]!)
+    }
+    select({
+      booking_id: ride.booking_id!,
+      fleet_id: fleet.id,
+      status: unpaid ? 'pending_payment' : 'pending',
+      scheduled_at: (trip.when ?? new Date()).toISOString(),
+      pickup: ride.pickup,
+      dropoff: ride.dropoff,
+      ride_option: option
+        ? { id: option.ride_option_id, name: option.name, type: '', capacity: option.capacity ?? 0 }
+        : null,
+      passenger_count: trip.passengers,
     })
+    openScreen('details', 'ordered')
   }
   function openCheckout(url: string) {
     track('checkout_opened')
     void open(url)
-  }
-  /** Opens the payment sheet for a booked ride. */
-  async function settle(bookingId: string) {
-    if ((await payBooking(bookingId)) === 'canceled') return false
-    requested(bookingId)
-  }
-  function view() {
-    if (trip.quote) return router.dismissTo('/account')
-    void run(
-      'activity_loaded',
-      async () => {
-        const rides = outcome?.bookingId ? await api.activity().catch(() => []) : []
-        const ride = rides.find((r) => r.booking_id === outcome?.bookingId)
-        router.dismissTo('/activity')
-        if (ride) {
-          select(ride)
-          router.push('/details')
-        }
-      },
-      'Open Activity to see your ride.',
-    )
   }
 
   const map = (
@@ -251,7 +238,7 @@ export default function Order() {
   }
 
   if (outcome) {
-    const { todo, bookingId, url } = outcome
+    const { url } = outcome
     return (
       <>
         <Stack.Screen options={header} />
@@ -260,36 +247,19 @@ export default function Order() {
           hero={map}
           footer={
             <>
-              {todo === 'pay' && config && bookingId ? (
-                <Button
-                  busy={busy}
-                  busyLabel="Opening payment…"
-                  label="Pay for ride"
-                  onPress={() =>
-                    void run(
-                      'payment_finished',
-                      () => settle(bookingId),
-                      'Payment didn’t go through. Try again, or open the ride in Activity.',
-                    )
-                  }
-                />
-              ) : todo && url ? (
+              {url ? (
                 <Button label="Finish checkout on Meter" onPress={() => openCheckout(url)} />
+              ) : trip.quote ? (
+                <Button label="Go to account" onPress={() => router.dismissTo('/account')} />
               ) : (
-                <Button
-                  testID="view"
-                  busy={busy}
-                  busyLabel="Opening…"
-                  label={trip.quote ? 'Go to account' : bookingId ? 'View ride' : 'View activity'}
-                  onPress={view}
-                />
+                <Button label="View activity" onPress={() => router.dismissTo('/activity')} />
               )}
-              <Button
-                variant="tertiary"
-                label={todo ? 'View activity' : 'Done'}
-                disabled={busy}
-                onPress={() => (todo ? view() : router.dismissAll())}
-              />
+              {url ? (
+                // Once it's paid for on Meter, the ride is there.
+                <Button variant="tertiary" label="View activity" onPress={() => router.dismissTo('/activity')} />
+              ) : (
+                <Button variant="tertiary" label="Done" onPress={() => router.dismissAll()} />
+              )}
             </>
           }
         >

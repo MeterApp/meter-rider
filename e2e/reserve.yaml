@@ -20,11 +20,10 @@ appId: co.meterapp.rider.preview
 - assertVisible: ".*Paid by Acme Inc.*"
 - tapOn:
     id: "order"
-- tapOn: "View ride"
-- assertVisible: "Ride details"
+- assertVisible: "Ride reserved"
 - tapOn: "Back"
-- assertVisible: ".*Newark Liberty.*"
-- tapOn: "Services"
+- assertVisible: ".*Reserve for later.*"
+- tapOn: "See all"
 - tapOn: ".*Get a quote.*"
 - extendedWaitUntil:
     visible: "Pickup now. Schedule for later"
@@ -35,3 +34,5 @@ appId: co.meterapp.rider.preview
     timeout: 10000
 - tapOn: "Request quote"
 - assertVisible: "Preview quote complete"
+- tapOn: "Go to account"
+- assertVisible: ".*Pickup preferences.*"

@@ -104,6 +104,12 @@ test('prices, explicit review, single submission, activity, status and cancellat
   assert.equal((await api.status(id)).trip_state, 'canceled')
 })
 
+test('a ride can be opened as soon as it is ordered, before history is read', async () => {
+  const { api } = fixture()
+  const { ride_request } = await api.confirm(await api.prepare(selection, false))
+  assert.equal((await api.status(ride_request.booking_id)).trip_state, 'pending')
+})
+
 test('expired and missing proposals never submit', async () => {
   for (const expiry of [null, '2020-01-01T00:00:00Z']) {
     const { api, requests } = fixture((_, data) => {
