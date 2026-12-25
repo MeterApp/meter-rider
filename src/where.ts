@@ -56,6 +56,11 @@ export function useHere() {
 }
 
 const looked = new Map<string, Promise<Point | null>>()
+const known = new Map<string, Point | null>()
+/** Keeps a place the app already has on the map, so the next screen can draw it at once. */
+export function remember(text: string, point: Point) {
+  known.set(text.trim(), point)
+}
 /** The phone's own lookup, for typed, saved and past addresses that came without a position. */
 function lookUp(text: string) {
   let point = looked.get(text)
@@ -64,6 +69,7 @@ function lookUp(text: string) {
       .then(([found]) => (found ? { latitude: found.latitude, longitude: found.longitude } : null))
       .catch(() => null)
     looked.set(text, point)
+    void point.then((p) => known.set(text, p))
   }
   return point
 }
@@ -73,16 +79,19 @@ export function usePoints(places: Spot[]) {
   const key = places.map((p) => locationLabel(p).trim()).join('|')
   const [found, setFound] = useState<{ key: string; points: Point[] | null }>()
   const exact = places.every((p) => typeof p !== 'string')
+  const now = places.map((p) => (typeof p === 'string' ? known.get(p.trim()) : p))
+  const ready = now.every((p) => p !== undefined)
   useEffect(() => {
-    if (exact) return
+    if (exact || ready) return
     let live = true
-    void Promise.all(places.map((p) => (typeof p === 'string' ? lookUp(p.trim()) : p))).then((points) => {
+    void Promise.all(places.map((p) => (typeof p !== 'string' ? p : (known.get(p.trim()) ?? lookUp(p.trim()))))).then((points) => {
       if (live) setFound({ key, points: points.every((p) => p !== null) ? points : null })
     })
     return () => {
       live = false
     }
-  }, [key, exact])
+  }, [key, exact, ready])
   if (exact) return { points: places as Point[], exact, looking: false }
+  if (ready) return { points: now.every((p) => p !== null) ? (now as Point[]) : null, exact, looking: false }
   return { points: found?.key === key ? found.points : null, exact, looking: found?.key !== key }
 }

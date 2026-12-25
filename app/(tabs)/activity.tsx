@@ -52,7 +52,7 @@ export default function Activity() {
   const openRide = (b: Booking, rebook = false) => {
     if (rebook) return book({ again: b })
     select(b)
-    router.push('/details')
+    router.navigate('/details')
   }
   const upcoming = list?.filter((b) => !ended(b)) ?? []
   const past = list?.filter(ended) ?? []

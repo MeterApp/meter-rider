@@ -18,6 +18,9 @@ import { Button, Logo, Screen, ThemeProvider, useTheme } from '../src/ui'
 import { colors } from '../src/colors'
 import { type } from '../src/theme'
 
+// Under any screen opened by a link, so Back has somewhere to go.
+export const unstable_settings = { anchor: '(tabs)' }
+
 function Root() {
   const [fleet, setFleet] = useState<Fleet>()
   const [failed, setFailed] = useState(false)

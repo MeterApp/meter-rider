@@ -354,7 +354,7 @@ export function previewTransport(): typeof fetch {
         fleet_name: sample.name,
         stops: [],
         timezone: null,
-        is_asap: false,
+        is_asap: Date.parse(booking.scheduled_at) <= Date.now() + 60000,
         price: null,
         driver: null,
         tracking: {

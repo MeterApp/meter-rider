@@ -14,7 +14,7 @@ export default function Account() {
       {config && (
         <Tiles>
           <Tile icon={{ ios: 'person.crop.circle', android: 'account_circle' }} label="Profile" onPress={() => site(fleet, 'profile')} />
-          <Tile icon={{ ios: 'creditcard', android: 'credit_card' }} label="Payment" onPress={() => router.push('/wallet')} />
+          <Tile icon={{ ios: 'creditcard', android: 'credit_card' }} label="Payment" onPress={() => router.navigate('/wallet')} />
           <Tile icon={{ ios: 'doc.text', android: 'request_quote' }} label="My quotes" onPress={() => site(fleet, 'quotes')} />
           <Tile icon={{ ios: 'questionmark.circle', android: 'help' }} label="Help" onPress={() => site(fleet, 'contact')} />
         </Tiles>
@@ -24,13 +24,13 @@ export default function Account() {
           icon={{ ios: 'wallet.pass', android: 'account_balance_wallet' }}
           title="Wallet"
           subtitle={config ? "Payment methods, credit and offers" : "Credit, offers and vouchers"}
-          onPress={() => router.push('/wallet')}
+          onPress={() => router.navigate('/wallet')}
         />
         <Row
           icon={{ ios: 'gift', android: 'redeem' }}
           title="Invite friends"
           subtitle="You both get a discount"
-          onPress={() => router.push('/referral')}
+          onPress={() => router.navigate('/referral')}
         />
       </Card>
       <Section title="On this phone">
@@ -39,20 +39,20 @@ export default function Account() {
             icon={{ ios: 'star', android: 'star' }}
             title="Saved places"
             subtitle={places.length ? places.length + ' saved' : 'None yet'}
-            onPress={() => router.push('/places')}
+            onPress={() => router.navigate('/places')}
           />
           <Row
             icon={{ ios: 'text.bubble', android: 'chat' }}
             title="Pickup preferences"
             subtitle={note || 'Add a note for your driver'}
-            onPress={() => router.push('/preferences')}
+            onPress={() => router.navigate('/preferences')}
           />
           {hasPush && (
             <Row
               icon={{ ios: 'bell', android: 'notifications' }}
               title="Notifications"
               subtitle="Trip updates and offers"
-              onPress={() => router.push('/notifications')}
+              onPress={() => router.navigate('/notifications')}
             />
           )}
         </Card>

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, AppState, Linking, Platform } from 'react-native'
 import { accessToken, config } from './auth'
 import { useTrip } from './booking'
+import { useOpen } from './nav'
 import { destination, previewPush, pushApi, sentWith, type Permission } from './push'
 import { onNewPushToken, pushToken } from './pushToken'
 import { useSession } from './session'
@@ -103,6 +104,7 @@ export function usePermission() {
 export function usePush() {
   const { api, select } = useSession()
   const { book } = useTrip()
+  const open = useOpen()
   const handled = useRef<string>(undefined)
   const go = useRef<(data: unknown) => Promise<void>>(undefined)
   go.current = async (data) => {
@@ -113,7 +115,7 @@ export function usePush() {
       const ride = (await api.activity()).find((b) => b.booking_id === to.ride)
       if (!ride) return router.navigate('/activity')
       select(ride)
-      return router.navigate('/details')
+      return open('details', 'ride')
     }
     const offer = await push.openOffer(to.offer)
     track('offer_opened')
@@ -135,7 +137,7 @@ export function usePush() {
     const returned = AppState.addEventListener('change', (state) => {
       if (state === 'active' && !registered) sync()
     })
-    const open = (response: Notifications.NotificationResponse | null) => {
+    const tap = (response: Notifications.NotificationResponse | null) => {
       const request = response?.notification.request
       // The tap that launched the app can arrive twice: as the last response and as an event.
       if (!request || handled.current === request.identifier) return
@@ -147,12 +149,12 @@ export function usePush() {
     }
     void Notifications.getLastNotificationResponseAsync()
       .then((response) => {
-        open(response)
+        tap(response)
         // Otherwise the same tap opens again on the next sign-in or reload.
         if (response) return Notifications.clearLastNotificationResponseAsync()
       })
       .catch(() => undefined)
-    const tapped = Notifications.addNotificationResponseReceivedListener(open)
+    const tapped = Notifications.addNotificationResponseReceivedListener(tap)
     return () => {
       refreshed()
       returned.remove()

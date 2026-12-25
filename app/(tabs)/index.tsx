@@ -62,7 +62,7 @@ export default function Home() {
             chevron={false}
             icon={{ ios: places.length ? 'pencil' : 'plus', android: places.length ? 'edit' : 'add' }}
             title={places.length ? 'Edit saved places' : 'Save a place'}
-            onPress={() => router.push('/places')}
+            onPress={() => router.navigate('/places')}
           />
         </Card>
       </Section>

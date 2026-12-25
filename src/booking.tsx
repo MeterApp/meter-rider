@@ -1,6 +1,5 @@
 // The ride being booked, shared by the search and order screens, and the two
 // requests the order screen keeps up to date: prices, then the terms to agree to.
-import { router } from 'expo-router'
 import {
   createContext,
   useContext,
@@ -12,6 +11,7 @@ import {
 } from 'react'
 import { config } from './auth'
 import { address, type Booking, type Estimate, type Place } from './contracts'
+import { useOpen } from './nav'
 import { PaymentMethodRequired, Refusal, type Location, type Review } from './rides'
 import { useSession } from './session'
 import { report, track } from './telemetry'
@@ -39,11 +39,16 @@ export const useTrip = () => useContext(TripContext)!
 export function TripProvider({ children }: { children: ReactNode }) {
   const { note } = useSession()
   const [trip, setTrip] = useState(() => newTrip(note))
+  const open = useOpen()
+  const tapped = useRef(0)
   const value = useMemo<Booker>(
     () => ({
       trip,
       change: (next) => setTrip((t) => ({ ...t, ...next })),
       book({ later, quote = false, to, again, promo = '' } = {}) {
+        // A second tap before the screen has slid in is the same tap.
+        if (Date.now() - tapped.current < 600) return
+        tapped.current = Date.now()
         const spots = {
           pickup: again ? address(again.pickup) : config ? '' : previewPickup,
           stop: '',
@@ -58,10 +63,10 @@ export function TripProvider({ children }: { children: ReactNode }) {
           promo,
         })
         // A ride with both ends known has nothing to search for.
-        router.push(nextSlot(spots) ? '/plan' : '/order')
+        open(nextSlot(spots) ? 'plan' : 'order', 'trip')
       },
     }),
-    [trip, note],
+    [trip, note, open],
   )
   return <TripContext.Provider value={value}>{children}</TripContext.Provider>
 }
