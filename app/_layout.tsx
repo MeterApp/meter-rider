@@ -8,6 +8,7 @@ import { TripProvider } from '../src/booking'
 import { profile, type Fleet } from '../src/fleet'
 import { sample, previewTransport } from '../src/preview'
 import { rider } from '../src/rides'
+import { forgetPhone, usePush } from '../src/notifications'
 import { clearWallet } from '../src/payments'
 import { Session, useOperation } from '../src/session'
 import { enabled, report } from '../src/telemetry'
@@ -108,6 +109,8 @@ function Root() {
       async () => {
         await persist([], '')
         if (config) {
+          // Needs the session, so it goes before signing out.
+          await forgetPhone().catch(() => report('settings'))
           await clearWallet().catch(() => report('settings'))
           await signOut()
         }
@@ -161,6 +164,7 @@ function Root() {
 }
 
 function ThemedStack() {
+  usePush()
   const { accent } = useTheme()
   // Native headers take their appearance from the navigator, not from the colors below.
   const scheme = useColorScheme()
@@ -181,6 +185,7 @@ function ThemedStack() {
         <Stack.Screen name="order" options={{ title: '' }} />
         <Stack.Screen name="details" options={{ title: 'Ride details' }} />
         <Stack.Screen name="preferences" options={{ title: 'Pickup preferences' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="places" options={{ title: 'Saved places' }} />
         <Stack.Screen name="wallet" options={{ title: 'Wallet' }} />
         <Stack.Screen name="redeem" options={{ title: 'Add a code' }} />

@@ -12,7 +12,7 @@ import {
 } from 'react'
 import { config } from './auth'
 import { address, type Booking, type Estimate, type Place } from './contracts'
-import { PaymentMethodRequired, Refusal, type Review } from './rides'
+import { PaymentMethodRequired, Refusal, type Location, type Review } from './rides'
 import { useSession } from './session'
 import { report, track } from './telemetry'
 import { newTrip, nextSlot, routeProblem, terms, tripRoute, type Terms, type Trip } from './trip'
@@ -26,7 +26,7 @@ const previewPickup: Place = {
 }
 export const soon = () => new Date(Date.now() + 3600000)
 
-type Start = { later?: boolean; quote?: boolean; to?: string; again?: Booking }
+type Start = { later?: boolean; quote?: boolean; to?: Location; again?: Booking; promo?: string }
 type Booker = {
   trip: Trip
   change: (next: Partial<Trip>) => void
@@ -43,7 +43,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
     () => ({
       trip,
       change: (next) => setTrip((t) => ({ ...t, ...next })),
-      book({ later, quote = false, to, again } = {}) {
+      book({ later, quote = false, to, again, promo = '' } = {}) {
         const spots = {
           pickup: again ? address(again.pickup) : config ? '' : previewPickup,
           stop: '',
@@ -55,6 +55,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
           spots,
           when: later ? soon() : null,
           passengers: again?.passenger_count || 1,
+          promo,
         })
         // A ride with both ends known has nothing to search for.
         router.push(nextSlot(spots) ? '/plan' : '/order')

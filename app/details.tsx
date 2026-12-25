@@ -4,6 +4,7 @@ import { Alert, View } from 'react-native'
 import { useTrip } from '../src/booking'
 import { address, type Status } from '../src/contracts'
 import type { Review } from '../src/rides'
+import { hasPush, usePermission } from '../src/notifications'
 import { payBooking } from '../src/payments'
 import { call, open, site, useOperation, useSession } from '../src/session'
 import { report } from '../src/telemetry'
@@ -26,6 +27,7 @@ export default function Details() {
   const [failed, setFailed] = useState(false)
   const [attempt, retry] = useState(0)
   const [review, setReview] = useState<Review>()
+  const { permission } = usePermission()
   useEffect(() => {
     let active = true
     if (current)
@@ -113,6 +115,16 @@ export default function Details() {
           <Detail label="Estimated pickup" value={new Date(ride.tracking.pickup_eta).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} />
         ) : null}
       </Card>
+      {hasPush && permission === 'ask' && !ended && (
+        <Card>
+          <Row
+            icon={{ ios: 'bell', android: 'notifications' }}
+            title="Know when your car is here"
+            subtitle="Turn on notifications for this ride"
+            onPress={() => router.push('/notifications')}
+          />
+        </Card>
+      )}
       {ride?.driver && (
         <Section title="Driver">
           <Card>

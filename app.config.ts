@@ -13,6 +13,21 @@ const brandSchema = z.strictObject({
   androidIcon: image.optional(),
 })
 
+// The fleet app's Firebase files turn notifications on, one platform each. See docs/push.md.
+const FIREBASE = { ios: 'GoogleService-Info.plist', android: 'google-services.json' } as const
+function firebaseFile(platform: keyof typeof FIREBASE, identifier: string) {
+  const path = FIREBASE[platform]
+  if (!existsSync(path)) return undefined
+  // Another app's file builds, then never receives anything.
+  const text = readFileSync(path, 'utf8')
+  const matches =
+    platform === 'ios'
+      ? new RegExp('<key>BUNDLE_ID</key>\\s*<string>' + identifier.replaceAll('.', '\\.') + '</string>').test(text)
+      : text.includes('"package_name": "' + identifier + '"')
+  if (!matches) throw Error(path + ' is for a different app than ' + identifier)
+  return './' + path
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
   const rider = existsSync('rider.json')
     ? z
@@ -39,8 +54,20 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ? brandSchema.parse(JSON.parse(readFileSync('brand.json', 'utf8')))
     : null
   const identifier = rider?.identifier ?? 'co.meterapp.rider.preview'
-  const plugins = [
+  const ios = rider ? firebaseFile('ios', identifier) : undefined
+  const android = rider ? firebaseFile('android', identifier) : undefined
+  const plugins: NonNullable<ExpoConfig['plugins']> = [
     ...(config.plugins ?? []),
+    [
+      'expo-notifications',
+      {
+        // Without it the app has no push entitlement, which a profile without push would refuse to sign.
+        enableRemoteNotifications: !!ios,
+        defaultChannel: 'trip_dispatch_updates',
+        ...(brand?.androidIcon ? { icon: brand.androidIcon } : {}),
+        ...(brand?.color ? { color: brand.color } : {}),
+      },
+    ],
     [
       '@stripe/stripe-react-native',
       {
@@ -49,8 +76,14 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         // CocoaPods keeps React Native's static linking; Stripe's Swift package needs dynamic frameworks.
         disableSPM: true,
       },
-    ] as [string, unknown],
+    ],
   ]
+  if (ios)
+    plugins.push(
+      './plugins/firebase-ios.cjs',
+      // Firebase's Swift packages need dynamic frameworks, which rule out Expo's prebuilt modules.
+      ['expo-build-properties', { ios: { useFrameworks: 'dynamic', usePrecompiledModules: false } }],
+    )
   if (process.env.SENTRY_PROJECT && process.env.SENTRY_ORG)
     plugins.push([
       '@sentry/react-native/expo',
@@ -65,6 +98,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ios: {
       ...config.ios,
       bundleIdentifier: identifier,
+      ...(ios ? { googleServicesFile: ios } : {}),
       infoPlist: {
         ...config.ios?.infoPlist,
         // Stripe's payment sheet links the card scanner, so App Store Connect
@@ -75,6 +109,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     android: {
       ...config.android,
       package: identifier,
+      ...(android ? { googleServicesFile: android } : {}),
       ...(brand?.androidIcon
         ? {
             adaptiveIcon: {
@@ -87,7 +122,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     plugins,
     extra: {
       ...config.extra,
-      ...(rider ? { rider } : {}),
+      ...(rider ? { rider: { ...rider, push: { ios: !!ios, android: !!android } } } : {}),
       ...(!rider && brand
         ? {
             // Expo rewrites undefined and null here, so absent values are left out.

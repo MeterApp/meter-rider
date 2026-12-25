@@ -67,3 +67,33 @@ test('a missing image or a misspelled field stops the build', () => {
   assert.throws(() => build({ 'brand.json': { icon: './brand/none.png' } }), /Image not found/)
   assert.throws(() => build({ 'brand.json': { colour: '#0b6e4f' } }), /colour/)
 })
+
+const plist = (id) => '<dict><key>BUNDLE_ID</key>\n\t<string>' + id + '</string></dict>'
+const plugin = (app, name) => app.plugins.find((p) => (Array.isArray(p) ? p[0] : p) === name)
+
+test('notifications are on only for the platforms with a Firebase file', () => {
+  const without = build({ 'rider.json': rider })
+  assert.deepEqual(without.extra.rider.push, { ios: false, android: false })
+  assert.equal(plugin(without, 'expo-notifications')[1].enableRemoteNotifications, false)
+  assert.equal(plugin(without, './plugins/firebase-ios.cjs'), undefined)
+
+  const iphone = build({ 'rider.json': rider, 'GoogleService-Info.plist': plist('com.example.rider') })
+  assert.deepEqual(iphone.extra.rider.push, { ios: true, android: false })
+  assert.equal(plugin(iphone, 'expo-notifications')[1].enableRemoteNotifications, true)
+  assert.equal(iphone.ios.googleServicesFile, './GoogleService-Info.plist')
+  assert.equal('googleServicesFile' in iphone.android, false)
+
+  // The preview has no fleet to hear from.
+  assert.equal('googleServicesFile' in build({ 'GoogleService-Info.plist': plist('com.example.rider') }).ios, false)
+})
+
+test("another app's Firebase file stops the build", () => {
+  assert.throws(
+    () => build({ 'rider.json': rider, 'GoogleService-Info.plist': plist('com.example.other') }),
+    /different app/,
+  )
+  assert.throws(
+    () => build({ 'rider.json': rider, 'google-services.json': '{"package_name": "com.example.rider2"}' }),
+    /different app/,
+  )
+})

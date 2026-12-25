@@ -11,6 +11,8 @@ export const config = (settings?.fleetId ? settings : null) as {
   name: string
   merchantId?: string
   maps?: 'apple' | 'drawn'
+  /** Which platforms this build can get notifications on. */
+  push?: { ios?: boolean; android?: boolean }
 } | null
 /** The name, color and logo from brand.json that dress the offline preview. */
 export const previewBrand: { name?: string; color?: string; logo?: string } | null = config

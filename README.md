@@ -87,6 +87,10 @@ Email the client ID printed by `configure` to hello@meterapp.co and ask Meter to
 
 Apple Pay is optional. Use the fleet’s own merchant ID with `configure --merchant`. Follow the [Apple Pay release steps](docs/apple-pay.md) to preview App Store Connect changes with `npm run apple-pay`, complete the Stripe certificate exchange and check the signed build. Card setup works without Apple Pay.
 
+### Turn on notifications
+
+Optional. Riders get trip updates, and offers if they ask for them, from your own app. [Set up notifications](docs/push.md) with your company's Apple push key and the Firebase files Meter gives you.
+
 ### Install on your phone
 
 Start from a clean checkout with rider.json. If you previously generated native folders for the preview or changed the identifier, back up any native changes and regenerate the folders with `npx expo prebuild --clean`. This replaces the generated ios and android directories.
@@ -102,9 +106,10 @@ Launch the rebuilt app and continue with Meter. **A configured build can create 
 - Immediate and scheduled rides, optional stop, address suggestions as you type, opt-in foreground pickup location, passenger count, prices, promo entry, driver notes and quote requests.
 - Two screens to book: where to, then the route, rides, payment, terms and order button together. Meter checks the ride before the button works, so one tap orders exactly what is shown. The fleet's settings determine payment. Once Meter binds the app's OAuth client to the fleet (`configure` prints the client ID), prepaid rides book with the rider's saved card, and **Pay for ride** opens Stripe's payment sheet in the app when a hold needs the rider. If Meter returns a hosted checkout draft, the button says **Check out on Meter** and opens that page. The ride isn't booked until the rider pays there. Check Activity after payment. Some prepaid flows require applying promotions on Meter.
 - Activity shows the latest 50 fleet rides, including pending payments. Open a ride for status, driver details, manual refresh, available tracking, receipt and tip links, cancellation review or rebooking.
+- Trip updates and offers as notifications, with the rider's choices in Account. They need a build made with your app's Firebase files. [Set up notifications](docs/push.md).
 - Saved destinations and pickup notes live on this phone until sign-out. Profile, quotes, hourly bookings and shuttle tickets use the fleet's hosted Meter pages. If the server does not advertise native quote requests, Get a quote opens the fleet’s hosted form. Browser pages can require separate sign-in. Sharing sends the public booking link without a referral reward.
 
-This is an English-language starter. Automated trusted-contact sharing, earned referral credits, push notifications, native shuttle ticketing, live driver maps and store publishing are outside this release. For managed publishing, see Rider app in your Meter dashboard. Your business retains its own store accounts and approval decisions.
+This is an English-language starter. Automated trusted-contact sharing, earned referral credits, native shuttle ticketing, live driver maps and store publishing are outside this release. For managed publishing, see Rider app in your Meter dashboard. Your business retains its own store accounts and approval decisions.
 
 ## App Store screenshots
 
