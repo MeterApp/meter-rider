@@ -25,6 +25,14 @@ With foreground location permission the planner reads the position, reverse-geoc
 
 Keep the [Google Maps attribution](https://developers.google.com/maps/documentation/places/web-service/policies) visible, publish appropriate terms and privacy disclosures, and keep address text and coordinates out of diagnostics. Connected development builds print timing in milliseconds from the final edit to the response, including the debounce. Measure over cellular and Wi-Fi before tuning. Preview uses local data.
 
+## Notifications
+
+Off unless the build includes the fleet's [Firebase files](docs/push.md). When the rider allows notifications, the app sends Meter the phone's Firebase Cloud Messaging token, platform, permission and app version. Meter keeps them for this rider and this fleet only. Sign-out deletes them. An iPhone build includes Firebase Messaging, which registers an installation with Google. Android uses Google Play services. No analytics SDK is included.
+
+Meter checks the signed-in rider and the app's fleet binding on every request. A notification carries text and a ride or offer ID. The app treats the ID as a hint: it opens a ride only if that ride is in the rider's history with this fleet, and asks Meter for an offer's contents. Offers are off until the rider turns them on. Meter enforces the weekly limit the rider chose.
+
+The Apple push key can send to every app in the company's Apple account. Keep it with your other signing keys, outside this project.
+
 ## Optional diagnostics
 
 Both integrations are off by default and disabled in preview. Use a project and endpoint you control for each distribution. Set public values in your build environment, rebuild and test with synthetic data. Disclose collection, set retention limits and obtain any required consent before enabling it.

@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { Alert, Share } from 'react-native'
 import { config } from '../../src/auth'
 import { origin } from '../../src/fleet'
+import { hasPush } from '../../src/notifications'
 import { open, site, useSession } from '../../src/session'
 import { Button, Card, LargeTitle, Row, Screen, Section, Tile, Tiles } from '../../src/ui'
 
@@ -46,6 +47,14 @@ export default function Account() {
             subtitle={note || 'Add a note for your driver'}
             onPress={() => router.push('/preferences')}
           />
+          {hasPush && (
+            <Row
+              icon={{ ios: 'bell', android: 'notifications' }}
+              title="Notifications"
+              subtitle="Trip updates and offers"
+              onPress={() => router.push('/notifications')}
+            />
+          )}
         </Card>
       </Section>
       {config && (
