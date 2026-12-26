@@ -1,5 +1,5 @@
 // How offers, vouchers and wallet activity read to a rider.
-import { money, type Offer, type Voucher, type Wallet } from './contracts.ts'
+import { money, type Offer, type ReferralTerms, type Voucher, type Wallet } from './contracts.ts'
 
 const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export function date(iso: string) {
@@ -18,6 +18,19 @@ export function offerTerms(offer: Offer) {
   ]
     .filter(Boolean)
     .join(' · ')
+}
+
+/** What an invite gives each side: "$10.00", or "50%". */
+export function referralValue(terms: ReferralTerms) {
+  return terms.amount_off_minor ? money(terms.amount_off_minor, terms.currency) : terms.discount_percentage + '%'
+}
+/** "$10.00 off a ride", "50% off 2 rides" */
+export function referralReward(terms: ReferralTerms) {
+  return referralValue(terms) + ' off ' + (terms.rides === 1 ? 'a ride' : terms.rides + ' rides')
+}
+/** The most a percentage takes off; an amount already says it. */
+export function referralCap(terms: ReferralTerms) {
+  return terms.amount_off_minor ? null : 'Up to ' + money(terms.max_discount_minor, terms.currency) + ' off each ride'
 }
 
 /** "3 rides left · up to $40.00 a ride" and where and when it pays. */
