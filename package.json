@@ -32,13 +32,10 @@
   "dependencies": {
     "@expo/ui": "~58.2.1",
     "@meterapp/meter-sdk": "^2.0.1",
-    "@react-native-firebase/app": "27.2.0",
-    "@react-native-firebase/messaging": "27.2.0",
     "@sentry/react-native": "~8.28.1",
     "@stripe/stripe-react-native": "0.81.0",
     "expo": "~58.1.5",
     "expo-auth-session": "~58.0.21",
-    "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-haptics": "~58.0.8",
@@ -66,9 +63,6 @@
   },
   "private": true,
   "overrides": {
-    "@firebase/firestore": {
-      "@grpc/grpc-js": "1.14.7"
-    },
     "@expo/fingerprint": {
       "minimatch": "11.0.13"
     },

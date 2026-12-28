@@ -7,19 +7,25 @@ A connected app can receive two kinds of notification from Meter, both under the
 
 Tapping a trip update opens the ride. Tapping an offer opens the order with its destination and promo code filled in.
 
-Meter sends through Firebase Cloud Messaging, so the app needs a registration in the Firebase project Meter sends from. Without the files below the app builds and works as before. It has no notification settings and never asks for permission. Riders still get texts and email from Meter.
+Meter sends to iPhones through Apple and to Android phones through Firebase Cloud Messaging. Without the setup below the app builds and works as before. It has no notification settings and never asks for permission. Riders still get texts and email from Meter.
 
 ## Set up
 
-1. Meter must have [bound the app](../README.md#enable-in-app-payments) to your fleet.
-2. **iPhone.** In your company's Apple Developer account, create a key with Apple Push Notifications service turned on ([Apple's steps](https://developer.apple.com/help/account/capabilities/communicate-with-apns-using-authentication-tokens/)). One key covers every app in the account. Turn on Push Notifications for the app identifier.
-3. Ask hello@meterapp.co for notifications, with your app identifier. Meter registers the app and arranges a private way to receive the .p8 key, its key ID and your team ID. Never email the key or add it to this project.
-4. Put the files Meter returns beside package.json. Git ignores both and EAS includes them.
-   - `GoogleService-Info.plist` turns on notifications for iPhone.
-   - `google-services.json` turns them on for Android.
-5. Regenerate the native folders with `npx expo prebuild --clean` and build. The build stops if a file belongs to a different app identifier.
+Meter must have [bound the app](../README.md#enable-in-app-payments) to your fleet first.
 
-The files identify the Firebase app and hold no secret. The .p8 key is one.
+**iPhone**
+
+1. In your company's Apple Developer account, turn on Push Notifications for the app identifier.
+2. Create a key with Apple Push Notifications service turned on ([Apple's steps](https://developer.apple.com/help/account/capabilities/communicate-with-apns-using-authentication-tokens/)). One key covers every app in the account, so you do this once.
+3. Ask hello@meterapp.co for notifications, with your app identifier. Meter arranges a private way to receive the .p8 key, its key ID and your team ID. Never email the key or add it to this project.
+4. When Meter confirms, add `"push": true` to rider.json.
+
+**Android**
+
+1. Ask hello@meterapp.co for notifications, with your app identifier. Meter registers the app and returns `google-services.json`.
+2. Put it beside package.json. Git ignores it and EAS includes it. The build stops if it belongs to a different app identifier. The file identifies the app and holds no secret.
+
+Then regenerate the native folders with `npx expo prebuild --clean` and build.
 
 Your App Store privacy answers and Google Play data safety form should list the device ID, linked to the rider and used for app functionality. If you send offers, add advertising or marketing.
 
