@@ -27,7 +27,7 @@ Keep the [Google Maps attribution](https://developers.google.com/maps/documentat
 
 ## Notifications
 
-Off unless the build includes the fleet's [Firebase files](docs/push.md). When the rider allows notifications, the app sends Meter the phone's Firebase Cloud Messaging token, platform, permission and app version. Meter keeps them for this rider and this fleet only. Sign-out deletes them. An iPhone build includes Firebase Messaging, which registers an installation with Google. Android uses Google Play services. No analytics SDK is included.
+Off unless the build is [set up for them](docs/push.md). When the rider allows notifications, the app sends Meter the phone's push token (Apple's on iPhone, Firebase Cloud Messaging's on Android), platform, permission and app version. Meter keeps them for this rider and this fleet only. Sign-out deletes them. iPhone notifications go from Meter to Apple. Android uses Google Play services. No analytics SDK is included.
 
 Meter checks the signed-in rider and the app's fleet binding on every request. A notification carries text and a ride or offer ID. The app treats the ID as a hint: it opens a ride only if that ride is in the rider's history with this fleet, and asks Meter for an offer's contents. Offers are off until the rider turns them on. Meter enforces the weekly limit the rider chose.
 

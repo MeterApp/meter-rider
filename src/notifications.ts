@@ -1,6 +1,6 @@
 // The phone's side of notifications: permission, this phone's address for
-// them, and what a tap opens. A build has them only when it was made with the
-// fleet's Firebase files (docs/push.md); otherwise nothing here runs.
+// them, and what a tap opens. A build has them only when it was set up for them
+// (docs/push.md); otherwise nothing here runs.
 import Constants from 'expo-constants'
 import * as Notifications from 'expo-notifications'
 import { router } from 'expo-router'
