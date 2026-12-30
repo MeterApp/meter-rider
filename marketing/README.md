@@ -71,7 +71,8 @@ color to show the lightened accent.
   `service_class` (standard, xl, premium, premium_suv, van, accessible, pet_friendly or custom) and
   `capacity`. The phone's ride list shows the first four in order. The class picks the car shape: a sedan
   for standard, pet friendly and custom; an SUV for xl and premium SUV; an executive sedan for premium; a van
-  for van and accessible.
+  for van and accessible. A standard, pet friendly or custom option says nothing about the car, so it is drawn as a
+  van above seven seats and otherwise shows one of the fleet's own cars before a drawn sedan.
 - `vehicles`: the fleet's own cars, as Meter keeps a driver's car: `year`, `make`, `model`, `color`, and
   optional `plate` and `image`. The hero, fleet and closing slides show up to four of them, one per make and
   model with different shapes first. The shape comes from the model (Suburban is an SUV, Sienna a van,
