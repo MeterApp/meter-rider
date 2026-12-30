@@ -211,14 +211,17 @@ export function normalizeFleet(fleet) {
   }
   // Each ride option's picture is the fleet car that serves it, a car of its shape, or a drawing of that shape.
   // A class that names no shape takes any of the fleet's cars first: a van-only fleet never shows a sedan.
-  for (const r of rides)
-    r.car = vehicles.find((v) => v.ride === r) ??
-      vehicles.find((v) => v.body === r.body) ??
-      (ANY_BODY.includes(r.class) ? vehicles.find((v) => !v.generic) : undefined) ?? {
-        body: drawnBody(r.class, r.seats),
+  for (const r of rides) {
+    const body = drawnBody(r.class, r.seats)
+    const anyCar = ANY_BODY.includes(r.class) && body !== 'van'
+    r.car = vehicles.find((v) => v.ride === r && v.body === body) ??
+      vehicles.find((v) => v.body === body) ??
+      (anyCar ? vehicles.find((v) => !v.generic) : undefined) ?? {
+        body,
         paint: PAINT.silver,
         label: r.name,
       }
+  }
   return { ...fleet, rides, vehicles }
 }
 

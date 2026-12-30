@@ -174,6 +174,18 @@ test('ride options come from the fleet and cars are matched to them', () => {
     normalizeFleet({ rides: options }).vehicles.map((v) => v.body),
     ['sedan', 'van'],
   )
+  // A mixed fleet shows its van for the big option, and a sedan-only fleet gets a drawn van.
+  const camry = { make: 'Toyota', model: 'Camry' }
+  const mixed = [camry, { make: 'Ford', model: 'Transit' }]
+  assert.deepEqual(
+    [mixed, [camry]].map((vehicles) =>
+      normalizeFleet({ rides: options, vehicles }).rides.map((r) => `${r.car.label} ${r.car.body}`),
+    ),
+    [
+      ['Toyota Camry sedan', 'Ford Transit van'],
+      ['Toyota Camry sedan', 'Group Shuttle van'],
+    ],
+  )
   // A class that does name a shape keeps it.
   const suv = normalizeFleet({
     rides: [{ name: 'XL', service_class: 'xl', capacity: 6 }],
