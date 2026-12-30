@@ -186,6 +186,12 @@ test('ride options come from the fleet and cars are matched to them', () => {
       ['Toyota Camry sedan', 'Group Shuttle van'],
     ],
   )
+  // A car that names its option is that option's picture, whatever its shape.
+  const named = normalizeFleet({
+    rides: options,
+    vehicles: [mixed[1], { make: 'Chevrolet', model: 'Suburban', ride: 'Private Ride' }],
+  })
+  assert.equal(named.rides[0].car.label, 'Chevrolet Suburban')
   // A class that does name a shape keeps it.
   const suv = normalizeFleet({
     rides: [{ name: 'XL', service_class: 'xl', capacity: 6 }],

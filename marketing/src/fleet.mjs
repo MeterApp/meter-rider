@@ -213,10 +213,11 @@ export function normalizeFleet(fleet) {
   // A class that names no shape takes any of the fleet's cars first: a van-only fleet never shows a sedan.
   for (const r of rides) {
     const body = drawnBody(r.class, r.seats)
-    const anyCar = ANY_BODY.includes(r.class) && body !== 'van'
-    r.car = vehicles.find((v) => v.ride === r && v.body === body) ??
+    const anyShape = ANY_BODY.includes(r.class)
+    const needsVan = anyShape && body === 'van'
+    r.car = vehicles.find((v) => v.ride === r && (!needsVan || v.body === 'van')) ??
       vehicles.find((v) => v.body === body) ??
-      (anyCar ? vehicles.find((v) => !v.generic) : undefined) ?? {
+      (anyShape && !needsVan ? vehicles.find((v) => !v.generic) : undefined) ?? {
         body,
         paint: PAINT.silver,
         label: r.name,
