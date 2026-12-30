@@ -53,6 +53,9 @@ export async function open(url: string) {
     Alert.alert('Unable to open Meter', 'Try again from Activity or contact dispatch.')
   }
 }
+export function openPrivacyPolicy() {
+  void open(origin + '/privacy')
+}
 export function site(fleet: Fleet, path: string) {
   if (!config) return Alert.alert('Preview only', 'Connect a fleet to open its Meter page.')
   void open(origin + '/' + fleet.slug + '/' + path)
