@@ -10,7 +10,7 @@ import { sample, previewTransport } from '../src/preview'
 import { rider } from '../src/rides'
 import { forgetPhone, usePush } from '../src/notifications'
 import { clearWallet } from '../src/payments'
-import { Session, useOperation } from '../src/session'
+import { openPrivacyPolicy, Session, useOperation } from '../src/session'
 import { enabled, report } from '../src/telemetry'
 import * as Sentry from '@sentry/react-native'
 import type { Booking } from '../src/contracts'
@@ -211,18 +211,21 @@ function Welcome({ fleet, busy, onStart }: { fleet: Fleet; busy: boolean; onStar
             busyLabel="Opening Meter…"
             onPress={onStart}
           />
-          {config && (
-            <Button
-              variant="tertiary"
-              label="About sign-in"
-              onPress={() =>
-                Alert.alert(
-                  'Meter account',
-                  'Only continue if you trust this app. Meter will show what the app can access. Your account may include trips with other fleets.',
-                )
-              }
-            />
-          )}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {config && (
+              <Button
+                variant="tertiary"
+                label="About sign-in"
+                onPress={() =>
+                  Alert.alert(
+                    'Meter account',
+                    'Only continue if you trust this app. Meter will show what the app can access. Your account may include trips with other fleets.',
+                  )
+                }
+              />
+            )}
+            <Button variant="tertiary" label="Privacy policy" onPress={openPrivacyPolicy} />
+          </View>
         </>
       }
     >

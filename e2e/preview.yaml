@@ -2,6 +2,7 @@ appId: co.meterapp.rider.preview
 ---
 # Where to, then order. Going back or leaving an edit never loses the order.
 - launchApp
+- assertVisible: "Privacy policy"
 - tapOn: "Try preview"
 - tapOn: "Where to\\?"
 - extendedWaitUntil:

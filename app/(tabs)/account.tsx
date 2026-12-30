@@ -3,7 +3,7 @@ import { Alert, Share } from 'react-native'
 import { config } from '../../src/auth'
 import { origin } from '../../src/fleet'
 import { hasPush } from '../../src/notifications'
-import { open, site, useSession } from '../../src/session'
+import { open, openPrivacyPolicy, site, useSession } from '../../src/session'
 import { Button, Card, LargeTitle, Row, Screen, Section, Tile, Tiles } from '../../src/ui'
 
 export default function Account() {
@@ -71,6 +71,7 @@ export default function Account() {
           />
         </Card>
       )}
+      <Button variant="tertiary" label="Privacy policy" onPress={openPrivacyPolicy} />
       <Button
         variant="destructive"
         label={config ? 'Sign out on this phone' : 'Exit preview'}
