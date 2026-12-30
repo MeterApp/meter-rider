@@ -168,6 +168,8 @@ test('ride options come from the fleet and cars are matched to them', () => {
     shuttle.rides.map((r) => r.car.label),
     ['Ford Transit', 'Ford Transit'],
   )
+  // The van is not captioned with an option it may not seat.
+  assert.equal(shuttle.vehicles[0].ride, null)
   assert.deepEqual(
     normalizeFleet({ rides: options }).vehicles.map((v) => v.body),
     ['sedan', 'van'],
