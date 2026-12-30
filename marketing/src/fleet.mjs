@@ -15,6 +15,12 @@ const BODY_FOR_CLASS = {
 }
 export const RIDE_CLASSES = Object.keys(BODY_FOR_CLASS)
 export const bodyForClass = (cls) => BODY_FOR_CLASS[cls] ?? 'sedan'
+// These classes say nothing about the car, so their shape is only a guess: a shuttle company's "Group
+// Shuttle" is a custom option.
+const ANY_BODY = ['standard', 'pet_friendly', 'custom']
+/** The shape for a ride option. More riders than a car or SUV seats needs a van, whatever the class. */
+export const bodyForRide = (cls, seats) =>
+  ANY_BODY.includes(cls) && seats > 7 ? 'van' : bodyForClass(cls)
 
 // Models that aren't sedans, by the shape drawn for them, matched on whole words of the model name only (so
 // "ES" can't match "Mercedes"). Anything else is drawn as a sedan; a vehicle's own `body` overrides this.
@@ -170,7 +176,7 @@ export function normalizeFleet(fleet) {
     class: RIDE_CLASSES.includes(r.service_class) ? r.service_class : 'custom',
   }))
   if (!rides.length) throw Error('List at least one ride option.')
-  for (const r of rides) r.body = bodyForClass(r.class)
+  for (const r of rides) r.body = bodyForRide(r.class, r.seats)
 
   let vehicles = (fleet.vehicles ?? [])
     .filter((v) => v?.make && v?.model)
@@ -203,9 +209,11 @@ export function normalizeFleet(fleet) {
     if (!v.generic) placed[key] ??= v.ride
   }
   // Each ride option's picture is the fleet car that serves it, a car of its shape, or a drawing of that shape.
+  // A class that names no shape takes any of the fleet's cars first: a van-only fleet never shows a sedan.
   for (const r of rides)
     r.car = vehicles.find((v) => v.ride === r) ??
-      vehicles.find((v) => v.body === r.body) ?? {
+      vehicles.find((v) => v.body === r.body) ??
+      (ANY_BODY.includes(r.class) ? vehicles.find((v) => !v.generic) : undefined) ?? {
         body: r.body,
         paint: PAINT.silver,
         label: r.name,
