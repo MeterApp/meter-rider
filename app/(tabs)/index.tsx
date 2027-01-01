@@ -1,3 +1,4 @@
+import { BookingPause } from '../../src/ServiceNotice'
 import { router } from 'expo-router'
 import { Pressable, Text, View } from 'react-native'
 import { config } from '../../src/auth'
@@ -10,6 +11,7 @@ import { Card, Chip, Icon, Logo, Message, Row, Screen, Section, Tile, Tiles } fr
 export default function Home() {
   const { fleet, places } = useSession()
   const { book } = useTrip()
+  if (fleet.availability === 'paused') return <BookingPause />
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

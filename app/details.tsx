@@ -12,6 +12,8 @@ import { config } from '../src/auth'
 import { colors } from '../src/colors'
 import { type } from '../src/theme'
 import { rideTitle } from '../src/trip'
+import { canReviewBooking } from '../src/review'
+import { useBookingReview } from '../src/useBookingReview'
 import { RouteMap } from '../src/map'
 import { usePoints } from '../src/where'
 import { Button, Card, Detail, Message, Row, Screen, Section } from '../src/ui'
@@ -55,6 +57,10 @@ export default function Details() {
   }, [api, current, attempt])
   const state = canceled ? 'canceled' : ride?.trip_state && ride.trip_state !== 'unknown' ? ride.trip_state : (ride?.status ?? current?.status ?? '')
   const ended = ['completed', 'canceled'].includes(state)
+  useBookingReview(
+    !busy && !failed && !review && fleet.availability !== 'paused' &&
+      canReviewBooking(current?.justOrdered, state, ride?.requires_payment_action),
+  )
   // The rider lands here after ordering and waits for a driver, so it keeps itself up to date.
   useEffect(() => {
     if (ended) return

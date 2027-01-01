@@ -4,6 +4,7 @@ import { BackHandler, LayoutAnimation, Pressable, Text, View } from 'react-nativ
 import { config } from '../src/auth'
 import { useOpen } from '../src/nav'
 import { useOffer, usePrices, useTrip } from '../src/booking'
+import { BookingPause } from '../src/ServiceNotice'
 import { colors } from '../src/colors'
 import { address, money, type Estimate, type Ordered, type Savings } from '../src/contracts'
 import { success, tick } from '../src/haptics'
@@ -204,6 +205,7 @@ export default function Order() {
       if (ride.dropoff) remember(address(ride.dropoff), points[points.length - 1]!)
     }
     select({
+      justOrdered: !unpaid && (ride.next_step === 'track' || ride.next_step === 'finish_payment'),
       booking_id: ride.booking_id!,
       fleet_id: fleet.id,
       status: unpaid ? 'pending_payment' : 'pending',
@@ -236,6 +238,9 @@ export default function Order() {
     headerBackVisible: !busy && !outcome,
     gestureEnabled: !busy && !outcome,
   }
+
+  // Never hide the result of an order that was already submitted.
+  if (fleet.availability === 'paused' && !busy && !outcome) return <BookingPause header />
 
   if (outcome) {
     const { url } = outcome

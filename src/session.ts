@@ -7,12 +7,18 @@ import { report, track } from './telemetry'
 import { config } from './auth'
 import type { Booking } from './contracts'
 
+export type ProfileCheck = { checking: boolean; failed: boolean; refresh: () => void }
+
+// Only Order can mark a fresh success. Activity and push navigation supply plain bookings.
+export type SelectedBooking = Booking & { justOrdered?: boolean }
+
 type State = {
   fleet: Fleet
+  check: ProfileCheck
   api: ReturnType<typeof rider>
   logout: () => void
-  current?: Booking
-  select: (b: Booking) => void
+  current?: SelectedBooking
+  select: (b: SelectedBooking) => void
   places: string[]
   save: (addresses: string[]) => Promise<void>
   note: string

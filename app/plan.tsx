@@ -1,3 +1,4 @@
+import { BookingPause } from '../src/ServiceNotice'
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Alert, Pressable, Text, View } from 'react-native'
@@ -87,6 +88,12 @@ function useSuggestions(query: string, field: Slot | undefined, near: Point | nu
  * one place on an open order and goes back to it.
  */
 export default function Plan() {
+  const { fleet } = useSession()
+  if (fleet.availability === 'paused') return <BookingPause header />
+  return <PlanForm />
+}
+
+function PlanForm() {
   const { api, places } = useSession()
   const { trip, change } = useTrip()
   const { edit } = useLocalSearchParams<{ edit?: Slot }>()

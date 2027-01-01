@@ -9,6 +9,7 @@ export const config = (settings?.fleetId ? settings : null) as {
   identifier: string
   clientId: string
   name: string
+  contact?: string
   merchantId?: string
   maps?: 'apple' | 'drawn'
   /** Which platforms this build can get notifications on. */
