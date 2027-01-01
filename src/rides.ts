@@ -253,7 +253,9 @@ export function rider(
         limit: 50,
       })
       const bookings = result.items.filter((b) => b.fleet_id === fleetId)
-      for (const b of bookings) known.add(b.booking_id)
+      for (const b of result.items)
+        if (b.fleet_id === fleetId) known.add(b.booking_id)
+        else known.delete(b.booking_id)
       return bookings
     },
     async status(id: string) {
@@ -301,6 +303,8 @@ export function rider(
           (trip.next_step === 'send_checkout_link' ? !trip.action_link : !trip.booking_id)
         )
           throw Error('Check activity')
+        // Its details can open at once, before it shows up in the rider's history.
+        if (trip.booking_id) known.add(trip.booking_id)
       }
       if (
         'quote_request' in result &&

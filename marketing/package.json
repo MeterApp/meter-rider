@@ -1,6 +1,6 @@
 {
   "name": "@meterapp/rider-store-slides",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The fleet rider app's App Store slides as HTML, from Meter's store kit.",
   "type": "module",
   "license": "MIT",

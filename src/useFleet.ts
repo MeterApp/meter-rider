@@ -1,7 +1,7 @@
 import * as Application from 'expo-application'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppState, Platform } from 'react-native'
-import { config } from './auth'
+import { config, previewBrand } from './auth'
 import { FleetUnavailable, profile, type Fleet } from './fleet'
 import { sample } from './preview'
 import { report } from './telemetry'
@@ -14,7 +14,9 @@ const installed = {
 }
 
 export function useFleet() {
-  const [fleet, setFleet] = useState<Fleet | undefined>(config ? undefined : sample)
+  const [fleet, setFleet] = useState<Fleet | undefined>(
+    config ? undefined : { ...sample, ...previewBrand },
+  )
   const [hidden, setHidden] = useState(false)
   const [checking, setChecking] = useState(false)
   const [failed, setFailed] = useState(false)

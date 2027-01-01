@@ -1,18 +1,72 @@
 appId: co.meterapp.rider.preview
 ---
+# Where to, then order. Going back or leaving an edit never loses the order.
 - launchApp
+- assertVisible: "Privacy policy"
 - tapOn: "Try preview"
-- waitForAnimationToEnd
 - tapOn: "Where to\\?"
-- waitForAnimationToEnd
-- tapOn: "See prices"
-- tapOn: ".*Standard.*"
+- extendedWaitUntil:
+    visible: "Pickup now. Schedule for later"
+    timeout: 10000
+# The keyboard is up on the destination, so typing needs no tap.
+- inputText: "1250 broad"
+- tapOn: ".*1250 Broadway, New York.*"
+- extendedWaitUntil:
+    visible: "Order Standard · .*"
+    timeout: 10000
+- assertVisible: "Map of the route from 25 Kent Ave to 1250 Broadway.*"
+- tapOn: "Change pickup, 25 Kent Ave"
+- assertVisible: "Change your trip"
+- inputText: "390"
+- tapOn: "Back"
+- assertVisible: "Change pickup, 25 Kent Ave"
+- tapOn: "Change pickup, 25 Kent Ave"
+- inputText: "390 wythe"
+- tapOn: ".*390 Wythe Ave, Brooklyn.*"
+- assertVisible: "Change pickup, 390 Wythe Ave"
+- tapOn: "Back"
+- assertVisible: "Where to\\?"
+- tapOn: "See rides"
+- tapOn: ".*XL.*"
+- extendedWaitUntil:
+    visible: "Order XL · \\$6.54"
+    timeout: 10000
+- tapOn:
+    id: "payment"
+- tapOn: "Use fleet credit"
+- extendedWaitUntil:
+    visible: "Order XL · \\$22.00"
+    timeout: 10000
+- tapOn:
+    id: "order"
+# The ride itself opens, and back leads home, not to the order button.
+- assertVisible: "Ride requested"
+- assertVisible: "Map of the route from 390 Wythe Ave.*"
+- tapOn: "Back"
+- assertVisible: ".*Reserve for later.*"
+- tapOn: "Activity"
+- tapOn: ".*1250 Broadway.*Requested.*"
 - scrollUntilVisible:
-    element: "Confirm preview ride"
-- tapOn: "Confirm preview ride"
-- assertVisible: "Preview ride added to Activity"
-- tapOn: "View activity"
-- tapOn: ".*Newark Liberty.*"
-- tapOn: "Review cancellation"
+    element: "Cancel ride"
+- tapOn: "Cancel ride"
+- scrollUntilVisible:
+    element: "Confirm cancellation"
 - tapOn: "Confirm cancellation"
+- assertVisible: "Rebook this ride"
+- tapOn: "Rebook this ride"
+- extendedWaitUntil:
+    visible: "Order Standard · .*"
+    timeout: 10000
+- assertVisible: "Change destination, 1250 Broadway.*"
+# Back from a rebooking is the old ride. Ordering replaces both with the new one.
+- tapOn: "Back"
 - assertVisible: "Ride canceled"
+- tapOn: "Rebook this ride"
+- extendedWaitUntil:
+    visible: "Order Standard · .*"
+    timeout: 10000
+- tapOn:
+    id: "order"
+- assertVisible: "Ride requested"
+- tapOn: "Back"
+- assertVisible: "Upcoming"

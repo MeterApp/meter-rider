@@ -9,13 +9,16 @@ import type { Booking } from './contracts'
 
 export type ProfileCheck = { checking: boolean; failed: boolean; refresh: () => void }
 
+// Only Order can mark a fresh success. Activity and push navigation supply plain bookings.
+export type SelectedBooking = Booking & { justOrdered?: boolean }
+
 type State = {
   fleet: Fleet
   check: ProfileCheck
   api: ReturnType<typeof rider>
   logout: () => void
-  current?: Booking
-  select: (b: Booking) => void
+  current?: SelectedBooking
+  select: (b: SelectedBooking) => void
   places: string[]
   save: (addresses: string[]) => Promise<void>
   note: string
@@ -55,6 +58,9 @@ export async function open(url: string) {
     report('link_opened')
     Alert.alert('Unable to open Meter', 'Try again from Activity or contact dispatch.')
   }
+}
+export function openPrivacyPolicy() {
+  void open(origin + '/privacy')
 }
 export function site(fleet: Fleet, path: string) {
   if (!config) return Alert.alert('Preview only', 'Connect a fleet to open its Meter page.')

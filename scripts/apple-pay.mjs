@@ -29,11 +29,10 @@ export async function provision(api, { identifier, merchantId }, { apply = false
   const merchants = await api('/v1/merchantIds?filter[identifier]=' + merchantId)
   let merchant = merchants.data.find((m) => m.attributes.identifier === merchantId)
   const certificates = merchant
-    ? (
-        await api(
-          '/v1/merchantIds/' + merchant.id + '/certificates?filter[certificateType]=APPLE_PAY',
-        )
-      ).data
+    ? // Apple rejects a certificateType filter on this list, so pick them out here.
+      (await api('/v1/merchantIds/' + merchant.id + '/certificates')).data.filter(
+        (c) => c.attributes.certificateType === 'APPLE_PAY',
+      )
     : []
   const actions = []
   const create = async (type, attributes, relationships) =>

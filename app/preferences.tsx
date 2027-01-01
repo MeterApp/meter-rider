@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { router, useNavigation } from 'expo-router'
 import { useState } from 'react'
 import { useOperation, useSession } from '../src/session'
 import { Button, Card, Field, Screen, Section } from '../src/ui'
@@ -7,6 +7,7 @@ export default function Preferences() {
   const { note, setNote } = useSession()
   const [value, change] = useState(note)
   const { busy, run } = useOperation()
+  const navigation = useNavigation()
   return (
     <Screen
       header
@@ -20,7 +21,8 @@ export default function Preferences() {
               'settings',
               async () => {
                 await setNote(value.trim())
-                router.back()
+                // The rider may have gone back while it saved.
+                if (navigation.isFocused()) router.back()
               },
               'Could not save your note.',
             )

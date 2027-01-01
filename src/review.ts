@@ -1,3 +1,9 @@
+/** An order response opens Details. Wait for its first status read before asking. */
+export function canReviewBooking(justOrdered: boolean | undefined, state: string, paymentRequired: boolean | undefined) {
+  return justOrdered === true && paymentRequired === false &&
+    ['pending', 'dispatching', 'assigned', 'confirmed', 'arriving'].includes(state)
+}
+
 // A request is the only thing we can observe. Stores can silently suppress
 // their dialog, so never retry just because the rider didn't leave a rating.
 export function reviewOnce(store: {

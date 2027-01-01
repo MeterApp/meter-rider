@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FleetUnavailable, profile } from '../src/fleet.ts'
 import { requiredUpdate } from '../src/update.ts'
-import { reviewOnce, scheduleReview } from '../src/review.ts'
+import { canReviewBooking, reviewOnce, scheduleReview } from '../src/review.ts'
 
 const id = 'a736420e-cce1-48a7-84a5-d3690d064108'
 const identifier = 'com.example.rider'
@@ -154,4 +154,17 @@ test('review waits for three uninterrupted seconds on the booking confirmation',
   assert.ok(stillVisible())
   cancel()
   assert.ok(!stillVisible())
+})
+
+test('only a newly ordered ride with a confirmed non-payment state can ask for a review', () => {
+  for (const state of ['pending', 'dispatching', 'assigned', 'confirmed', 'arriving']) {
+    assert.equal(canReviewBooking(true, state, false), true)
+    assert.equal(canReviewBooking(undefined, state, false), false, 'opened from Activity')
+    assert.equal(canReviewBooking(false, state, false), false, 'left checkout unfinished')
+    assert.equal(canReviewBooking(true, state, true), false, 'payment action pending')
+    assert.equal(canReviewBooking(true, state, undefined), false, 'status still loading')
+  }
+  for (const state of ['canceled', 'completed', 'pending_payment', 'payment_required', 'unknown']) {
+    assert.equal(canReviewBooking(true, state, false), false)
+  }
 })

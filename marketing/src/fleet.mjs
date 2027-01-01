@@ -15,6 +15,12 @@ const BODY_FOR_CLASS = {
 }
 export const RIDE_CLASSES = Object.keys(BODY_FOR_CLASS)
 export const bodyForClass = (cls) => BODY_FOR_CLASS[cls] ?? 'sedan'
+// These classes say nothing about the car, so their shape is only a guess: a shuttle company's "Group
+// Shuttle" is a custom option.
+const ANY_BODY = ['standard', 'pet_friendly', 'custom']
+// The shape to draw when the fleet has no car to show: more riders than an SUV seats needs a van. Never used
+// to match a car to an option, which would caption a seven-seat van with a 14-seat option.
+const drawnBody = (cls, seats) => (ANY_BODY.includes(cls) && seats > 7 ? 'van' : bodyForClass(cls))
 
 // Models that aren't sedans, by the shape drawn for them, matched on whole words of the model name only (so
 // "ES" can't match "Mercedes"). Anything else is drawn as a sedan; a vehicle's own `body` overrides this.
@@ -183,7 +189,8 @@ export function normalizeFleet(fleet) {
   // Without cars on file, draw one per ride option in a neutral paint, named for the option.
   if (!vehicles.length)
     vehicles = rides.map((r) => ({
-      body: r.body,
+      body: drawnBody(r.class, r.seats),
+      ride: r.name,
       paint: PAINT.silver,
       label: r.name,
       generic: true,
@@ -203,13 +210,19 @@ export function normalizeFleet(fleet) {
     if (!v.generic) placed[key] ??= v.ride
   }
   // Each ride option's picture is the fleet car that serves it, a car of its shape, or a drawing of that shape.
-  for (const r of rides)
-    r.car = vehicles.find((v) => v.ride === r) ??
-      vehicles.find((v) => v.body === r.body) ?? {
-        body: r.body,
+  // A class that names no shape takes any of the fleet's cars first: a van-only fleet never shows a sedan.
+  for (const r of rides) {
+    const body = drawnBody(r.class, r.seats)
+    const anyShape = ANY_BODY.includes(r.class)
+    const needsVan = anyShape && body === 'van'
+    r.car = vehicles.find((v) => v.ride === r && (!needsVan || v.body === 'van')) ??
+      vehicles.find((v) => v.body === body) ??
+      (anyShape && !needsVan ? vehicles.find((v) => !v.generic) : undefined) ?? {
+        body,
         paint: PAINT.silver,
         label: r.name,
       }
+  }
   return { ...fleet, rides, vehicles }
 }
 

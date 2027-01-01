@@ -20,4 +20,8 @@ credentials.json
 /android/
 /dist/
 /rider.json
+/brand.json
+/GoogleService-Info.plist
+/google-services.json
+/brand/
 /marketing/out/

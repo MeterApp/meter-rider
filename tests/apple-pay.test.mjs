@@ -13,10 +13,21 @@ function apple() {
     ],
     ['/v1/merchantIds?filter[identifier]=' + app.merchantId]: [],
     '/v1/bundleIds/B/bundleIdCapabilities': [],
-    '/v1/merchantIds/M/certificates?filter[certificateType]=APPLE_PAY': [],
+    // Apple answers 400 to a certificateType filter here, so the list also holds other types.
+    '/v1/merchantIds/M/certificates': [
+      {
+        attributes: {
+          certificateType: 'APPLE_PAY_MERCHANT_IDENTITY',
+          expirationDate: '2027-01-01',
+        },
+      },
+    ],
   }
   async function api(path, options) {
-    if (!options) return { data: resources[path] }
+    if (!options) {
+      assert.ok(resources[path], 'Apple rejects ' + path)
+      return { data: resources[path] }
+    }
     assert.equal(options.method, 'POST')
     const { data } = options.body
     assert.equal(path, '/v1/' + data.type)
@@ -30,8 +41,14 @@ function apple() {
       resources['/v1/bundleIds/B/bundleIdCapabilities'].push(data)
       return { data }
     }
-    const cert = { attributes: { certificateContent: 'YWJj', expirationDate: '2028-12-21' } }
-    resources['/v1/merchantIds/M/certificates?filter[certificateType]=APPLE_PAY'].push(cert)
+    const cert = {
+      attributes: {
+        certificateType: 'APPLE_PAY',
+        certificateContent: 'YWJj',
+        expirationDate: '2028-12-21',
+      },
+    }
+    resources['/v1/merchantIds/M/certificates'].push(cert)
     return { data: cert }
   }
   return { api, writes, resources }

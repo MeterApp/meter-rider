@@ -155,6 +155,49 @@ test('ride options come from the fleet and cars are matched to them', () => {
     bare.vehicles.map((v) => [v.label, v.body]),
     [['XL', 'suv']],
   )
+  // A van-only shuttle fleet with standard and custom options never shows a sedan.
+  const options = [
+    { name: 'Private Ride', service_class: 'standard', capacity: 1 },
+    { name: 'Group Shuttle', service_class: 'custom', capacity: 14 },
+  ]
+  const shuttle = normalizeFleet({
+    rides: options,
+    vehicles: [{ year: '2020', make: 'Ford', model: 'Transit', color: 'Black' }],
+  })
+  assert.deepEqual(
+    shuttle.rides.map((r) => r.car.label),
+    ['Ford Transit', 'Ford Transit'],
+  )
+  // The van is not captioned with an option it may not seat.
+  assert.equal(shuttle.vehicles[0].ride, null)
+  assert.deepEqual(
+    normalizeFleet({ rides: options }).vehicles.map((v) => v.body),
+    ['sedan', 'van'],
+  )
+  // A mixed fleet shows its van for the big option, and a sedan-only fleet gets a drawn van.
+  const camry = { make: 'Toyota', model: 'Camry' }
+  const mixed = [camry, { make: 'Ford', model: 'Transit' }]
+  assert.deepEqual(
+    [mixed, [camry]].map((vehicles) =>
+      normalizeFleet({ rides: options, vehicles }).rides.map((r) => `${r.car.label} ${r.car.body}`),
+    ),
+    [
+      ['Toyota Camry sedan', 'Ford Transit van'],
+      ['Toyota Camry sedan', 'Group Shuttle van'],
+    ],
+  )
+  // A car that names its option is that option's picture, whatever its shape.
+  const named = normalizeFleet({
+    rides: options,
+    vehicles: [mixed[1], { make: 'Chevrolet', model: 'Suburban', ride: 'Private Ride' }],
+  })
+  assert.equal(named.rides[0].car.label, 'Chevrolet Suburban')
+  // A class that does name a shape keeps it.
+  const suv = normalizeFleet({
+    rides: [{ name: 'XL', service_class: 'xl', capacity: 6 }],
+    vehicles: [{ make: 'Ford', model: 'Transit' }],
+  })
+  assert.equal(suv.rides[0].car.body, 'suv')
 })
 
 test('the studio reads ride options and cars as lines', () => {

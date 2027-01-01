@@ -60,7 +60,7 @@ export default function WalletScreen() {
   return (
     <Screen
       header
-      footer={wallet ? <Button label="Add a code" onPress={() => router.push('/redeem')} /> : undefined}
+      footer={wallet ? <Button label="Add a code" onPress={() => router.navigate('/redeem')} /> : undefined}
     >
       {config && (
         <Section title="Payment" footer="The method you save becomes your Meter default across fleets. You authorize holds and charges for rides you confirm under the terms shown at booking.">
@@ -143,7 +143,7 @@ export default function WalletScreen() {
             )}
           </Section>
           <Card>
-            <Row icon={{ ios: 'gift', android: 'redeem' }} title="Invite friends" subtitle="You both get a discount on rides" onPress={() => router.push('/referral')} />
+            <Row icon={{ ios: 'gift', android: 'redeem' }} title="Invite friends" subtitle="You both get a discount on rides" onPress={() => router.navigate('/referral')} />
           </Card>
           {wallet.activity.length > 0 && (
             <Section title="Activity">

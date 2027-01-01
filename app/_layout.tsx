@@ -1,22 +1,27 @@
-import { Stack } from 'expo-router'
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationTheme } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { ActivityIndicator, Alert, Text, View, useWindowDimensions } from 'react-native'
+import { ActivityIndicator, Alert, Text, View, useColorScheme, useWindowDimensions } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 import * as SecureStore from 'expo-secure-store'
 import { accessToken, config, hasSession, signIn, signOut } from '../src/auth'
+import { TripProvider } from '../src/booking'
 import type { Fleet } from '../src/fleet'
 import { useFleet } from '../src/useFleet'
 import { ServiceNotice } from '../src/ServiceNotice'
 import { sample, previewTransport } from '../src/preview'
 import { rider } from '../src/rides'
+import { forgetPhone, usePush } from '../src/notifications'
 import { clearWallet } from '../src/payments'
-import { Session, useOperation } from '../src/session'
+import { openPrivacyPolicy, Session, useOperation } from '../src/session'
 import { enabled, report } from '../src/telemetry'
 import * as Sentry from '@sentry/react-native'
-import type { Booking } from '../src/contracts'
+import type { SelectedBooking } from '../src/session'
 import { Button, Logo, Screen, ThemeProvider, useTheme } from '../src/ui'
 import { colors } from '../src/colors'
 import { type } from '../src/theme'
+
+// Under any screen opened by a link, so Back has somewhere to go.
+export const unstable_settings = { anchor: '(tabs)' }
 
 function Root() {
   const { fleet, hidden, ...check } = useFleet()
@@ -25,7 +30,7 @@ function Root() {
   const failed = sessionFailed || (!fleet && check.failed)
   const [attempt, retry] = useState(0)
   const [signedIn, setSignedIn] = useState(false)
-  const [current, select] = useState<Booking>()
+  const [current, select] = useState<SelectedBooking>()
   const [places, setPlaces] = useState<string[]>([])
   const [note, changeNote] = useState('')
   const { busy, run } = useOperation()
@@ -111,6 +116,8 @@ function Root() {
       async () => {
         await persist([], '')
         if (config) {
+          // Needs the session, so it goes before signing out.
+          await forgetPhone().catch(() => report('settings'))
           await clearWallet().catch(() => report('settings'))
           await signOut()
         }
@@ -156,15 +163,21 @@ function Root() {
         setNote: (text) => persist(places, text),
       }}
     >
-      <ThemedStack />
+      <TripProvider>
+        <ThemedStack />
+      </TripProvider>
     </Session.Provider>
     </ThemeProvider>
   )
 }
 
 function ThemedStack() {
+  usePush()
   const { accent } = useTheme()
+  // Native headers take their appearance from the navigator, not from the colors below.
+  const scheme = useColorScheme()
   return (
+    <NavigationTheme value={scheme === 'light' ? DefaultTheme : DarkTheme}>
       <Stack
         screenOptions={{
           headerTintColor: accent,
@@ -176,14 +189,17 @@ function ThemedStack() {
         }}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="plan" options={{ title: 'Plan your ride' }} />
+        <Stack.Screen name="plan" options={{ title: 'Where to?' }} />
+        <Stack.Screen name="order" options={{ title: '' }} />
         <Stack.Screen name="details" options={{ title: 'Ride details' }} />
         <Stack.Screen name="preferences" options={{ title: 'Pickup preferences' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
         <Stack.Screen name="places" options={{ title: 'Saved places' }} />
         <Stack.Screen name="wallet" options={{ title: 'Wallet' }} />
         <Stack.Screen name="redeem" options={{ title: 'Add a code' }} />
         <Stack.Screen name="referral" options={{ title: 'Invite friends' }} />
       </Stack>
+    </NavigationTheme>
   )
 }
 
@@ -200,18 +216,21 @@ function Welcome({ fleet, busy, onStart }: { fleet: Fleet; busy: boolean; onStar
             busyLabel="Opening Meter…"
             onPress={onStart}
           />
-          {config && (
-            <Button
-              variant="tertiary"
-              label="About sign-in"
-              onPress={() =>
-                Alert.alert(
-                  'Meter account',
-                  'Only continue if you trust this app. Meter will show what the app can access. Your account may include trips with other fleets.',
-                )
-              }
-            />
-          )}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {config && (
+              <Button
+                variant="tertiary"
+                label="About sign-in"
+                onPress={() =>
+                  Alert.alert(
+                    'Meter account',
+                    'Only continue if you trust this app. Meter will show what the app can access. Your account may include trips with other fleets.',
+                  )
+                }
+              />
+            )}
+            <Button variant="tertiary" label="Privacy policy" onPress={openPrivacyPolicy} />
+          </View>
         </>
       }
     >

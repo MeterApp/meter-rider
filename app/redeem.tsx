@@ -1,9 +1,8 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import { money } from '../src/contracts'
 import type { Review } from '../src/rides'
-import { offerTerms, voucherTerms } from '../src/savings'
+import { offerTerms, referralCap, referralReward, voucherTerms } from '../src/savings'
 import { useOperation, useSession } from '../src/session'
 import { colors } from '../src/colors'
 import { type } from '../src/theme'
@@ -44,7 +43,7 @@ export default function Redeem() {
       header
       footer={
         added ? (
-          <Button label="Back to wallet" onPress={() => router.back()} />
+          <Button label="Back to wallet" onPress={() => router.dismissTo('/wallet')} />
         ) : found ? (
           <>
             <Button label={found.kind === 'referral' ? 'Use invite code' : 'Add to wallet'} busy={busy} busyLabel="Adding…" onPress={add} />
@@ -95,8 +94,8 @@ export default function Redeem() {
             {found.referral && (
               <Row
                 icon={{ ios: 'gift', android: 'redeem' }}
-                title={found.referral.discount_percentage + '% off ' + found.referral.rides + ' rides'}
-                subtitle={'Up to ' + money(found.referral.max_discount_minor, found.referral.currency) + ' off each, after your first completed ride. Your friend gets the same.'}
+                title={referralReward(found.referral)}
+                subtitle={[referralCap(found.referral), 'Yours after your first completed ride', 'Your friend gets the same.'].filter(Boolean).join('. ')}
               />
             )}
           </Card>

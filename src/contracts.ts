@@ -86,6 +86,7 @@ export const ride = z.object({
     })
     .nullable(),
 })
+export type Ordered = NonNullable<z.infer<typeof ride>['ride_request']>
 export const quote = z.object({
   ...envelope,
   quote_request: z.object({ ...trip, quote_id: text.nullable() }).nullable(),
@@ -174,6 +175,8 @@ export const wallet = z.object({
 })
 const terms = z.object({
   discount_percentage: z.number(),
+  // Set when the reward is an amount; older servers only send a percentage.
+  amount_off_minor: minor.nullish(),
   max_discount_minor: minor,
   currency: text,
   rides: minor,
@@ -217,6 +220,7 @@ export type Wallet = z.infer<typeof wallet>
 export type Offer = z.infer<typeof offer>
 export type Voucher = z.infer<typeof voucher>
 export type Referral = z.infer<typeof referral>
+export type ReferralTerms = z.infer<typeof terms>
 export type Booking = z.infer<typeof history>['items'][number]
 export type Estimate = z.infer<typeof estimate>
 export type Status = z.infer<typeof status>

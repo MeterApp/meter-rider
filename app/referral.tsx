@@ -1,8 +1,8 @@
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { ActivityIndicator, Alert, Share, Text, View } from 'react-native'
-import { money, type Referral } from '../src/contracts'
-import { date } from '../src/savings'
+import { type Referral } from '../src/contracts'
+import { date, referralCap, referralReward, referralValue } from '../src/savings'
 import { useSession } from '../src/session'
 import { report, track } from '../src/telemetry'
 import { colors } from '../src/colors'
@@ -47,10 +47,8 @@ export default function ReferralScreen() {
     }, [api]),
   )
   const terms = referral?.terms
-  const reward = terms
-    ? terms.discount_percentage + '% off ' + terms.rides + ' rides'
-    : ''
-  const cap = terms ? 'Up to ' + money(terms.max_discount_minor, terms.currency) + ' off each ride' : ''
+  const reward = terms ? referralReward(terms) : ''
+  const cap = terms && referralCap(terms)
   function invite() {
     if (!referral) return
     Share.share({
@@ -74,15 +72,15 @@ export default function ReferralScreen() {
               <Icon name={{ ios: 'gift.fill', android: 'redeem' }} size={28} color={accent} />
             </View>
             <Text accessibilityRole="header" style={[type.title, { color: colors.label }]}>
-              Give {terms.discount_percentage}%, get {terms.discount_percentage}%
+              Give {referralValue(terms)}, get {referralValue(terms)}
             </Text>
             <Text style={[type.body, { color: colors.secondary, lineHeight: 23 }]}>
               When a friend new to {fleet.name} takes their first ride with your code, you both get {reward}.
             </Text>
           </View>
           <Card>
-            <Row icon={{ ios: 'person.fill', android: 'person' }} title={'You get ' + reward} subtitle={cap + '. Lasts ' + terms.expiry_days + ' days.'} />
-            <Row icon={{ ios: 'person.2.fill', android: 'group' }} title={'They get ' + reward} subtitle={cap + ', on their first rides.'} />
+            <Row icon={{ ios: 'person.fill', android: 'person' }} title={'You get ' + reward} subtitle={(cap ? cap + '. ' : '') + 'Lasts ' + terms.expiry_days + ' days.'} />
+            <Row icon={{ ios: 'person.2.fill', android: 'group' }} title={'They get ' + reward} subtitle={(cap ? cap + '. ' : '') + 'For a ride after their first.'} />
           </Card>
           <Card>
             <Detail label="Your code" value={referral.code} />

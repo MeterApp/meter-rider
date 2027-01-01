@@ -53,12 +53,12 @@ function sampleWallet() {
       {
         offer_id: '7d1f0c2e-0000-4000-8000-000000000002',
         code: null,
-        label: '50% off 2 rides',
+        label: 'Referral reward',
         source: 'referral_reward',
-        discount: percent(50, 1000),
+        discount: { type: 'fixed', percentage: null, amount_minor: 1000, max_minor: null, currency: 'USD' },
         min_fare_minor: null,
         new_riders_only: false,
-        uses_left: 2,
+        uses_left: 1,
         expires_at: later(30),
       },
     ],
@@ -220,7 +220,7 @@ function sampleWallet() {
   }
   return { wallet, apply, spend, redeem }
 }
-const referralTerms = { discount_percentage: 50, max_discount_minor: 1000, currency: 'USD', rides: 2, expiry_days: 30 }
+const referralTerms = { discount_percentage: 100, amount_off_minor: 1000, max_discount_minor: 1000, currency: 'USD', rides: 1, expiry_days: 30 }
 const sampleReferral = {
   fleet_id: sample.id,
   program_on: true,
@@ -357,7 +357,7 @@ export function previewTransport(): typeof fetch {
         fleet_name: sample.name,
         stops: [],
         timezone: null,
-        is_asap: false,
+        is_asap: Date.parse(booking.scheduled_at) <= Date.now() + 60000,
         price: null,
         driver: null,
         tracking: {
